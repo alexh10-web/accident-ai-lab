@@ -23,3 +23,34 @@ body.liquid.dark{--card:rgba(30,46,65,.72);--line:rgba(255,255,255,.18);--muted:
 #appearance-dialog .appearance-options button{text-align:left;min-height:48px}
 @media(max-width:480px){.liquid header{padding:10px;gap:8px}.liquid .brand{gap:8px}.liquid .logo{width:40px;height:40px}.liquid #theme{padding:8px 12px}}
 @media(prefers-reduced-transparency:reduce){.liquid{--card:#f5f8fc}.liquid.dark{--card:#203246}}
+
+/* Additional appearance presets and accessible accent swatches */
+body.minimal{background:#f7f8fa;color:#20242a;--card:#fff;--line:#dce1e7;--muted:#58616c}
+body.minimal.dark{background:#14171c;color:#f3f5f7;--card:#20252c;--line:#39414b;--muted:#b3beca}
+.minimal .ambient,.mono .ambient{display:none}.minimal .card{border-radius:16px;box-shadow:none;backdrop-filter:none}.minimal button{border-radius:10px}
+body.aurora{background:linear-gradient(135deg,#e4e6ff,#e1f7f4 50%,#fce5f1);color:#29304b;--card:#ffffffa8;--line:#ffffffb8;--muted:#525b78}
+body.aurora.dark{background:linear-gradient(135deg,#202044,#15383c 55%,#3b2345);color:#f5f4ff;--card:#252941ba;--line:#ffffff25;--muted:#c0c5e1}
+.aurora .card{border-radius:32px;box-shadow:0 12px 36px #433a801a}.aurora header{padding:14px;border-radius:26px;background:var(--card);border:1px solid var(--line);backdrop-filter:blur(20px)}
+body.mono{background:#eaeaea;color:#191919;--card:#fafafa;--line:#c9c9c9;--muted:#555}
+body.mono.dark{background:#151515;color:#f5f5f5;--card:#252525;--line:#484848;--muted:#bbb}
+.mono .card{border-radius:8px;box-shadow:none;backdrop-filter:none}.mono button,.mono .logo{border-radius:8px}.mono h1{letter-spacing:-.03em}
+[data-accent=green]{--accent:#087d59;--accent-light:#63e2b2}
+[data-accent=blue]{--accent:#1261c4;--accent-light:#83baff}
+[data-accent=purple]{--accent:#7541b9;--accent-light:#c5a5ff}
+[data-accent=pink]{--accent:#b83276;--accent-light:#ffa2ce}
+[data-accent=orange]{--accent:#a94e12;--accent-light:#ffb77a}
+[data-accent=teal]{--accent:#087a83;--accent-light:#70dce3}
+[data-accent=graphite]{--accent:#46515f;--accent-light:#c4cbd5}
+body[data-accent]{--green:var(--accent)}
+body.dark[data-accent]{--green:var(--accent-light)}
+body[data-accent] #calculate,body[data-accent] .logo{background:var(--accent);color:white}
+body.liquid[data-accent] #calculate,body.liquid[data-accent] .logo{background:linear-gradient(145deg,color-mix(in srgb,var(--accent),white 15%),var(--accent))}
+body[data-accent] :focus-visible{outline-color:var(--green)}
+#appearance-trigger{color:var(--muted);display:grid;place-items:center;opacity:.8}
+#appearance-trigger:hover{opacity:1}
+#appearance-dialog{max-height:calc(100dvh - 32px);overflow:auto}
+#appearance-dialog h3{font-size:14px;margin:12px 0}
+.accent-options{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+#appearance-dialog .accent-options button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--accent);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
+#appearance-dialog .accent-options button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
+.minimal #appearance-dialog,.aurora #appearance-dialog,.mono #appearance-dialog{background:var(--card)}
