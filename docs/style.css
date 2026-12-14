@@ -54,3 +54,10 @@ body[data-accent] :focus-visible{outline-color:var(--green)}
 #appearance-dialog .accent-options button{width:44px;height:44px;min-height:44px;padding:0;border-radius:50%;background:var(--accent);border:3px solid var(--card);box-shadow:0 0 0 1px var(--line)}
 #appearance-dialog .accent-options button[aria-pressed=true]{outline:2px solid currentColor;outline-offset:2px}
 .minimal #appearance-dialog,.aurora #appearance-dialog,.mono #appearance-dialog{background:var(--card)}
+
+/* Palette repair */
+#appearance-dialog .accent-options{display:grid;grid-template-columns:repeat(auto-fit,44px);gap:10px;margin:12px 0 24px}
+#appearance-dialog .accent-options button{display:grid;place-items:center;aspect-ratio:1;width:44px;height:44px;min-width:44px;min-height:44px;padding:0;border:2px solid #ffffff99;border-radius:50%;background-color:var(--accent,#087d59);color:white;box-shadow:0 1px 5px #0003}
+#appearance-dialog .accent-options button[aria-pressed=true]::after{content:'✓';font-size:20px;font-weight:700}
+#appearance-dialog .accent-options button[aria-pressed=true]{outline:2px solid var(--accent);outline-offset:3px}
+#appearance-dialog form button{width:100%;min-height:44px;background:var(--accent,#087d59);color:white;border:0}
