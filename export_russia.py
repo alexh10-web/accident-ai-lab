@@ -23,7 +23,7 @@ NUM = ['longitude', 'latitude', 'hour_sin', 'hour_cos', 'weekday', 'month_sin', 
 def features(rows):
     # Точно та же обработка, что в Accident_AI_Russia.py.
     df = pd.DataFrame(rows)
-    date = pd.to_datetime(df['datetime'], errors='coerce')
+    date = pd.to_datetime(df['datetime'], errors='coerce', format='ISO8601')
     x = df[CAT + ['longitude', 'latitude']].copy()
     for c in CAT:
         x[c] = x[c].fillna('Неизвестно').astype(str)
@@ -43,7 +43,7 @@ def export(bundle, metrics):
     enc = prep.named_transformers_['cat']
     if enc.drop is not None or enc.handle_unknown != 'ignore':
         raise ValueError('Неожиданная конфигурация OneHotEncoder.')
-    maps, options = {}, {}
+    maps, options, rare_examples = {}, {}, {}
     offset = 0
     # OneHotEncoder: частые категории по порядку, редкие в общем последнем столбце.
     for name, categories, rare in zip(CAT, enc.categories_, enc.infrequent_categories_):
@@ -58,6 +58,7 @@ def export(bundle, metrics):
             example = next((v for v in sorted(rare) if v), None)
             if example is not None:
                 options[name].append(example)
+                rare_examples[name] = example
         offset += len(frequent) + bool(rare)
     medians = prep.named_transformers_['num'].statistics_.tolist()
     width = offset + len(NUM)
@@ -84,7 +85,7 @@ def export(bundle, metrics):
     return {'format': 1, 'target': 'fatal', 'winner': bundle['winner'],
             'threshold': float(bundle['threshold']), 'metrics': metrics,
             'width': width, 'numeric_start': offset, 'medians': medians,
-            'categories': maps, 'options': options, 'trees': trees,
+            'categories': maps, 'options': options, 'rare_examples': rare_examples, 'trees': trees,
             'scale': scale, 'bias': bias[0],
             'calibration': [float(cal.coef_[0, 0]), float(cal.intercept_[0])]}
 
@@ -94,7 +95,7 @@ def verify(bundle, exported, data):
     rng = np.random.default_rng(42)
     rows = []
     for i in range(128):
-        row = {c: str(rng.choice(list(exported['categories'][c]))) for c in CAT}
+        row = {c: list(exported['categories'][c])[rng.integers(len(exported['categories'][c]))] for c in CAT}
         if i % 7 == 0:
             row[CAT[i % len(CAT)]] = 'Новая категория для теста'
         if i % 11 == 0:
