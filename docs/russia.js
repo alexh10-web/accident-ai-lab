@@ -3,7 +3,7 @@
 function predictRussia(m, row) {
   const x = new Float32Array(m.width);
   for (const [name, map] of Object.entries(m.categories)) {
-    const value = row[name] == null || row[name] === '' ? 'Неизвестно' : String(row[name]);
+    const value = row[name] == null ? 'Неизвестно' : String(row[name]);
     if (Object.prototype.hasOwnProperty.call(map, value)) x[map[value]] = 1;
   }
   // Дата — местное время места ДТП, без преобразования часового пояса.
