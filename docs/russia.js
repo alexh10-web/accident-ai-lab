@@ -45,7 +45,7 @@ if(typeof document!=='undefined') {
   <label>Широта<input name="latitude" type="number" step="any" min="-90" max="90" required placeholder="55.75"></label>
   <label>Долгота<input name="longitude" type="number" step="any" min="-180" max="180" required placeholder="37.62"></label>
   <label>Местные дата и время<input name="datetime" type="datetime-local" required></label></div>
-  <p>Выбирайте значения из обучающей базы; район и координаты должны соответствовать региону. «Неизвестно» — только если данных нет.</p>
+  <p>Выбирайте значения из обучающей базы; район и координаты должны соответствовать региону. Редкие значения объединены при обучении. «Неизвестно» — только если данных нет.</p>
   <button id="ru-calculate" type="submit" disabled>✦ Рассчитать вероятность</button></form>
   <div class="ru-result" aria-live="polite"><span class="eyebrow">РЕЗУЛЬТАТ</span><strong id="ru-score">—</strong><p id="ru-detail">Заполните параметры.</p><div class="track"><div id="ru-bar"></div></div></div>
   <p id="ru-metrics"></p><p>Экспериментальная модель. Не использовать для решений о безопасности движения.</p>`;
@@ -66,7 +66,7 @@ if(typeof document!=='undefined') {
         const select=document.createElement('select');select.name=name;select.required=true;
         const placeholder=new Option('Выберите значение','',true,true);placeholder.disabled=true;select.add(placeholder);
         const values=[...new Set(['Неизвестно',...m.options[name]])];
-        for(const v of values)select.add(new Option(v,v));
+        for(const v of values)select.add(new Option(m.rare_examples?.[name]===v?'Редкая категория (общая группа)':v,v));
         field.append(select);get('ru-categories').append(field);
       }
       get('ru-load').textContent='Модель готова · '+m.winner;
