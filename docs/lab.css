@@ -60,3 +60,5 @@
 .junction-crossings i:nth-child(3){left:28%}.junction-crossings i:nth-child(4){left:67%}
 .has_junction .scene-road{border-color:transparent}
 .has_junction .scene-crossroad{background:linear-gradient(0deg,#aeb9bd 0 2px,#434b55 2px calc(100% - 2px),#aeb9bd calc(100% - 2px));clip-path:polygon(0 0,34% 0,34% 2%,66% 2%,66% 0,100% 0,100% 100%,66% 100%,66% 98%,34% 98%,34% 100%,0 100%)}
+
+.scene .scene-weather{display:none}.weather-particles{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4}.wet .scene-road,.wet .scene-crossroad{background:linear-gradient(110deg,#303e4b,#637c8b 43%,#3e505e 65%,#35434e)}.wet .scene-road:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 25% 24%,#b4d7ed66 0 6%,transparent 10%),radial-gradient(ellipse at 70% 78%,#b4d7ed55 0 8%,transparent 12%);pointer-events:none}.wet .scene-car:after{display:block;content:'';position:absolute;inset:0;background:var(--paint);opacity:.15;filter:blur(5px);transform:translate(5px,8px) translateZ(-3px)}.scene.fog:after{background:radial-gradient(ellipse at 50% 70%,#dce8ee55,#dce8eecc);backdrop-filter:blur(2px)}
