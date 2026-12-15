@@ -27,7 +27,7 @@ function predictRussia(m, row) {
   return sigmoid(m.calibration[0]*Math.log(p/(1-p))+m.calibration[1]);
 }
 if(typeof module!=='undefined') module.exports=predictRussia;
-if(typeof document!=='undefined') {
+if(typeof document!=='undefined' && document.getElementById('scene')) {
   const main=document.querySelector('main');
   const intro=main.querySelector('.intro');
   const us=[...main.children].filter(e=>e.matches('.lab-tools,.scene-card,.grid,.actions,.result,.analytics-card'));
