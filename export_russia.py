@@ -62,8 +62,13 @@ def export(bundle, metrics):
         offset += len(frequent) + bool(rare)
     medians = prep.named_transformers_['num'].statistics_.tolist()
     width = offset + len(NUM)
-    if len(medians) != len(NUM) or width != model.n_features_in_:
-        raise ValueError('Размер признаков не совпадает с обученной моделью.')
+    # CatBoost после joblib.load может вернуть n_features_in_ == 0.
+    # Список имён признаков сохраняется в нативной модели.
+    model_width = len(model.feature_names_)
+    prep_width = len(prep.get_feature_names_out())
+    if len(medians) != len(NUM) or width != prep_width or width != model_width:
+        raise ValueError(f'Размер признаков не совпадает: экспорт={width}, '
+                         f'препроцессор={prep_width}, CatBoost={model_width}.')
     with tempfile.TemporaryDirectory() as tmp:
         p = Path(tmp) / 'catboost.json'
         model.save_model(str(p), format='json')
