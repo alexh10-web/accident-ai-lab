@@ -24,3 +24,39 @@
 .night .scene-car .car-end.front{box-shadow:0 -8px 15px #fff5a9}
 .wet .scene-road{background:linear-gradient(100deg,#323d49,#657e90 45%,#3b4b58)}
 @media(max-width:480px){.scene{height:270px}.scene-world{scale:.85}}
+
+/* Angular low-poly sedans and four-sided pedestrian junction */
+.scene-car{--paint:#d82e35;--side:#a71925;width:38px;height:76px}
+.scene-car.second{--paint:#327cdb;--side:#21549c}
+.car-body{border-radius:2px;transform:translateZ(12px);background:linear-gradient(90deg,var(--side),var(--paint) 18% 82%,var(--side));box-shadow:none}
+.car-roof{left:6px;right:6px;top:26px;height:23px;border-radius:1px;background:var(--paint);transform:translateZ(25px);box-shadow:none}
+.car-glass,.car-window{position:absolute;background:linear-gradient(120deg,#101820,#344554);display:block}
+.car-glass{left:5px;right:5px;height:18px;border:2px solid var(--paint)}
+.windshield{top:12px;transform:translateZ(18px) rotateX(46deg)}
+.rear-glass{top:45px;transform:translateZ(18px) rotateX(-46deg)}
+.car-window{width:37px;height:13px;top:31px;clip-path:polygon(0 100%,23% 0,77% 0,100% 100%);background:linear-gradient(90deg,#17232c 0 46%,var(--paint) 46% 53%,#17232c 53%);border-bottom:2px solid var(--paint)}
+.window-left{left:-15px;transform:translateZ(18px) rotateZ(90deg) rotateX(-68deg)}
+.window-right{right:-15px;transform:translateZ(18px) rotateZ(-90deg) rotateX(-68deg)}
+.car-side{width:76px;height:12px;top:32px;border-radius:1px;background:linear-gradient(var(--paint) 0 72%,#25282d 72%);transform:translateZ(6px) rotateZ(90deg) rotateX(-90deg)}
+.car-side.left{left:-38px}.car-side.right{left:0}
+.car-end{width:38px;height:12px;border-radius:1px;transform:translateZ(6px) rotateX(90deg)}
+.car-end.front{background:linear-gradient(0deg,#222 0 32%,transparent 32%),linear-gradient(90deg,#fff8d8 0 20%,var(--paint) 20% 80%,#fff8d8 80%)}
+.car-end.rear{background:linear-gradient(0deg,#222 0 32%,transparent 32%),linear-gradient(90deg,#ff4545 0 20%,var(--paint) 20% 80%,#ff4545 80%)}
+.wheel{width:15px;height:15px;border-radius:50%;background:radial-gradient(circle,#a7adb3 0 36%,#25282c 40% 72%,#111 75%);box-shadow:none;transform:translateZ(6px) rotateY(90deg)}
+.w1,.w2{left:-8px}.w3,.w4{right:-8px}
+.scene-crossroad{top:34%;height:32%;border:0;background:#434b55}
+.has_junction .scene-road:after{display:none}
+.junction-markings,.junction-crossings{display:none;position:absolute;inset:0;pointer-events:none}
+.has_junction .junction-markings,.has_junction.has_crossing .junction-crossings{display:block}
+.has_junction .scene-crossing{display:none}
+.junction-markings i,.junction-crossings i{position:absolute;display:block}
+.junction-markings i:nth-child(1),.junction-markings i:nth-child(2){left:50%;width:2px;height:25%;background:repeating-linear-gradient(0deg,#eee 0 10px,transparent 10px 20px)}
+.junction-markings i:nth-child(1){top:0}.junction-markings i:nth-child(2){bottom:0}
+.junction-markings i:nth-child(3),.junction-markings i:nth-child(4){top:50%;height:2px;width:25%;background:repeating-linear-gradient(90deg,#eee 0 10px,transparent 10px 20px)}
+.junction-markings i:nth-child(3){left:0}.junction-markings i:nth-child(4){right:0}
+.junction-crossings i:nth-child(1),.junction-crossings i:nth-child(2){left:35%;width:30%;height:5%;background:repeating-linear-gradient(90deg,#f5f5f5 0 8px,transparent 8px 15px)}
+.junction-crossings i:nth-child(1){top:28%}.junction-crossings i:nth-child(2){top:67%}
+.junction-crossings i:nth-child(3),.junction-crossings i:nth-child(4){top:35%;height:30%;width:5%;background:repeating-linear-gradient(0deg,#f5f5f5 0 8px,transparent 8px 15px)}
+.junction-crossings i:nth-child(3){left:28%}.junction-crossings i:nth-child(4){left:67%}
+.has_junction .scene-road{border-color:transparent}
+.has_junction .scene-crossroad{background:linear-gradient(0deg,#aeb9bd 0 2px,#434b55 2px calc(100% - 2px),#aeb9bd calc(100% - 2px));clip-path:polygon(0 0,34% 0,34% 2%,66% 2%,66% 0,100% 0,100% 100%,66% 100%,66% 98%,34% 98%,34% 100%,0 100%)}
