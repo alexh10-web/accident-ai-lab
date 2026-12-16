@@ -1,2 +1,9 @@
-// Публичный браузерный ключ, ограниченный доменом. Не вставляйте секретный серверный ключ.
-window.ACCIDENT_ROUTE_KEY = '';
+// Конфигурация Smart Route. Для публичного проекта задайте свои/разрешённые сервисы.
+// По умолчанию публичные демо-серверы доступны только при локальном запуске Lab.
+window.ACCIDENT_ROUTE_CONFIG = {
+  photonBase: '',
+  valhallaBase: '',
+  tileUrl: '',
+  tileAttribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+  clientId: 'alexh10-web/accident-ai-lab'
+};

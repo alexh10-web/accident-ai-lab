@@ -1,59 +1,72 @@
-/* Smart Route: адреса, пробки, двунаправленный поиск, автоматические признаки CatBoost. */
+/* Smart Route: Photon, Valhalla, двунаправленный поиск, автоматические признаки CatBoost. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
-const form=$('route-form'),submit=$('route-submit'),keyField=$('route-key');
-let map, multi, apiPromise;
-keyField.value=window.ACCIDENT_ROUTE_KEY||'';
-if(!keyField.value)$('route-settings').open=true;
+const form=$('route-form'),submit=$('route-submit');
+const config=window.ACCIDENT_ROUTE_CONFIG||{};
+const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+const photonBase=config.photonBase||(local?'https://photon.komoot.io':'');
+const valhallaBase=config.valhallaBase||(local?'https://valhalla1.openstreetmap.de':'');
+const tileUrl=config.tileUrl||(local?'https://tile.openstreetmap.org/{z}/{x}/{y}.png':'');
+let map,routeLayer;
+$('route-services').textContent=local
+  ? 'Локальный тест: Photon + Valhalla + OpenStreetMap. Без ключей; только редкие ручные запросы к общим демо-серверам.'
+  : photonBase&&valhallaBase?'Подключены настроенные владельцем сервисы Photon и Valhalla.':'Для публичной версии владелец должен настроить разрешённые сервисы в route-config.js. Бесплатные демо-серверы включены только на localhost.';
 try{
   const theme=localStorage.getItem('accident-ai-appearance');
   const accent=localStorage.getItem('accident-ai-accent');
   if(['classic','liquid','minimal','aurora','mono'].includes(theme))document.body.classList.add(theme);
   if(['green','blue','purple','pink','orange','teal','graphite'].includes(accent))document.body.dataset.accent=accent;
 }catch{}
-function timeout(p,ms,message){
-  return new Promise((resolve,reject)=>{
-    const t=setTimeout(()=>reject(Error(message)),ms);
-    Promise.resolve(p).then(v=>{clearTimeout(t);resolve(v)},e=>{clearTimeout(t);reject(e)});
-  });
+// Кэш только в памяти вкладки, без хранения истории адресов на устройстве.
+const memo=new Map();
+let lastPhoton=0,lastValhalla=0;
+const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function fetchJSON(url,options={},service='Сервис'){
+  let response;
+  try{response=await fetch(url,{...options,signal:AbortSignal.timeout(25000)})}
+  catch{throw Error(service+' недоступен. Проверьте интернет, настройки сервиса и CORS.')}
+  if(!response.ok)throw Error(service+': '+(response.status===429?'слишком много запросов, попробуйте позже.':'HTTP '+response.status+'.'));
+  try{return await response.json()}catch{throw Error(service+' вернул некорректный ответ.')}
 }
-function loadMaps(key){
-  if(window.ymaps&&apiPromise)return apiPromise;
-  if(apiPromise)return apiPromise;
-  if(!key){$('route-settings').open=true;return Promise.reject(Error('Укажите браузерный ключ Яндекс Карт в настройках.'))}
-  const script=document.createElement('script');
-  script.src='https://api-maps.yandex.ru/2.1/?lang=ru_RU&apikey='+encodeURIComponent(key);
-  apiPromise=timeout(new Promise((resolve,reject)=>{
-    script.onerror=()=>reject(Error('Не удалось загрузить Яндекс Карты.'));
-    script.onload=()=>window.ymaps?ymaps.ready(resolve,reject):reject(Error('API карт не загрузился.'));
-    document.head.append(script);
-  }),25000,'Яндекс Карты не ответили. Проверьте ключ и подключение.').catch(e=>{script.remove();apiPromise=null;throw e});
-  return apiPromise;
+function endpoint(base,path){
+  return new URL(base.replace(/\/+$/,'')+'/'+path,location.href);
+}
+async function photon(path,params){
+  const url=endpoint(photonBase,path);
+  url.search=new URLSearchParams({...params,lang:'ru'});
+  const key=url.href,hit=memo.get(key);
+  if(hit&&Date.now()-hit.time<3600000)return hit.data;
+  await pause(Math.max(0,1200-(Date.now()-lastPhoton)));
+  lastPhoton=Date.now();
+  const data=await fetchJSON(url,{},'Photon');
+  if(memo.size>=60)memo.delete(memo.keys().next().value);
+  memo.set(key,{time:Date.now(),data});
+  return data;
 }
 async function geocode(query){
-  const res=await timeout(ymaps.geocode(query,{results:1}),18000,'Геокодер не ответил.');
-  const obj=res.geoObjects.get(0);
-  if(!obj)throw Error('Адрес не найден: '+query);
-  return obj;
+  const place=photonPlace(await photon('api',{q:query+', Россия',limit:'5'}));
+  if(!place)throw Error('Не найден адрес в России: '+query+'. Уточните город, улицу и номер дома.');
+  return place;
 }
-function prop(obj,key){const v=obj.properties.get(key)?.value;return typeof v==='number'&&Number.isFinite(v)&&v>=0?v:null}
+async function reverseGeocode(coords){
+  return photonPlace(await photon('reverse',{lat:String(coords[0]),lon:String(coords[1]),limit:'1'}));
+}
+async function getRoutes(a,b){
+  const url=endpoint(valhallaBase,'route');
+  url.search=new URLSearchParams({json:JSON.stringify(valhallaRequest(a,b))});
+  const key=url.href,hit=memo.get(key);
+  if(hit&&Date.now()-hit.time<600000)return hit.data;
+  await pause(Math.max(0,1200-(Date.now()-lastValhalla)));
+  lastValhalla=Date.now();
+  const data=await fetchJSON(url,{headers:{'X-Client-Id':config.clientId||'accident-ai-lab'}},'Valhalla');
+  const routes=parseValhallaRoutes(data);
+  if(!routes.length)throw Error('Valhalla не вернул доступный автомобильный маршрут.');
+  if(memo.size>=60)memo.delete(memo.keys().next().value);
+  memo.set(key,{time:Date.now(),data:routes});
+  return routes;
+}
 function formatTime(s){if(s==null)return '—';const m=Math.round(s/60);return m>=60?Math.floor(m/60)+' ч '+m%60+' мин':m+' мин'}
 function formatKm(m){return m==null?'—':(m/1000).toLocaleString('ru-RU',{maximumFractionDigits:1})+' км'}
-function getSegments(route){const arr=[];route.getPaths().each(p=>p.getSegments().each(s=>arr.push(s)));return arr}
-function candidates(routes){
-  const result=[];
-  routes.each((r)=>{
-    if(r.properties.get('blocked'))return;
-    const base=prop(r,'duration'),traffic=prop(r,'durationInTraffic');
-    if(base==null&&traffic==null)return;
-    const segs=getSegments(r);
-    const trafficWeights=segs.map(s=>prop(s,'durationInTraffic'));
-    const baseWeights=segs.map(s=>prop(s,'duration'));
-    const weights=trafficWeights.every(v=>v!=null)&&trafficWeights.some(v=>v>0)?trafficWeights:baseWeights;
-    result.push({id:result.length,route:r,base,traffic,meters:prop(r,'distance'),segments:weights,segs});
-  });
-  return result;
-}
 function graphView(routes,search,chosen){
   const root=$('route-graph');root.replaceChildren();
   const f=new Set(search.forward),b=new Set(search.backward);
@@ -77,48 +90,53 @@ function graphView(routes,search,chosen){
   }
   $('route-search-stats').textContent='От A: '+search.forward.length+' состояний · от B: '+search.backward.length+' · найдено: '+formatTime(search.distance)+'.';
 }
-function displayRoutes(all,eligible,chosen,search,trafficAvailable){
+function displayRoutes(all,chosen,search){
   $('route-results').hidden=false;
-  $('route-title').textContent=trafficAvailable?'Самый быстрый из полученных вариантов':'Самый быстрый по базовому времени';
+  $('route-title').textContent=all.length>1?'Самый быстрый из полученных вариантов':'Автомобильный маршрут';
   $('route-time').textContent=formatTime(chosen.seconds);
   $('route-distance').textContent=formatKm(chosen.meters);
-  $('route-delay').textContent=chosen.traffic!=null&&chosen.base!=null?formatTime(Math.max(0,chosen.traffic-chosen.base)):'—';
-  $('route-traffic').textContent=(trafficAvailable?'Время с учётом пробок по данным Яндекс Карт.':'Данные о пробках недоступны; показана базовая оценка времени.')+
-    (all.length>eligible.length?' Варианты без сопоставимых данных исключены.':'')+' Запрос: '+new Date().toLocaleTimeString('ru-RU')+'.';
+  $('route-delay').textContent='Нет данных';
+  $('route-traffic').textContent='Оценка Valhalla по дорожному графу и базовым скоростям. Онлайн-пробки не подключены, отсутствие заторов не гарантируется.';
   const root=$('route-alternatives');root.replaceChildren();
   for(const r of all){
     const row=document.createElement('div');row.className='route-option'+(r.id===chosen.id?' selected':'');
     const label=document.createElement('span');label.textContent='Вариант '+(r.id+1)+(r.id===chosen.id?' · выбран':'');
-    const value=document.createElement('span');value.textContent=formatKm(r.meters)+' · '+(trafficAvailable&&r.traffic==null?'нет данных о пробках':formatTime(trafficAvailable?r.traffic:r.base));
+    const value=document.createElement('span');value.textContent=formatKm(r.meters)+' · '+formatTime(r.seconds);
     row.append(label,value);root.append(row);
   }
-  graphView(eligible,search,chosen);
-}
-function haversine(a,b){
-  const rad=Math.PI/180,dy=(b[0]-a[0])*rad,dx=(b[1]-a[1])*rad;
-  const h=Math.sin(dy/2)**2+Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin(dx/2)**2;
-  return 12742000*Math.asin(Math.sqrt(Math.min(1,h)));
-}
-function collectCoordinates(value,arr){
-  if(!Array.isArray(value))return;
-  if(value.length===2&&value.every(Number.isFinite)){arr.push(value);return}
-  for(const x of value)collectCoordinates(x,arr);
-}
-function samplePoints(route,a,b){
-  const coords=[];
-  for(const seg of route.segs)collectCoordinates(seg.geometry?.getCoordinates?.(),coords);
-  const points=[{label:'Начало',coords:a}];
-  if(coords.length>=2){
-    let total=0;const lengths=[];
-    for(let i=1;i<coords.length;i++){const len=haversine(coords[i-1],coords[i]);lengths.push(len);total+=len}
-    if(total>0){
-      let sum=0;
-      for(let i=0;i<lengths.length;i++){
-        sum+=lengths[i];if(sum>=total/2){points.push({label:'Середина маршрута (ближайшая точка линии)',coords:coords[i+1]});break}
-      }
-    }
+  graphView(all,search,chosen);
+  const list=$('route-maneuvers');list.replaceChildren();
+  for(const instruction of chosen.maneuvers){
+    const li=document.createElement('li');li.textContent=instruction;list.append(li);
   }
-  points.push({label:'Конец',coords:b});return points;
+  $('route-directions').hidden=!chosen.maneuvers.length;
+  $('route-directions').open=false;
+}
+function drawMap(all,chosen,a,b){
+  if(!window.L)throw Error('Не удалось загрузить Leaflet.');
+  $('route-map-card').hidden=false;
+  const status=$('route-map-status');status.textContent='';
+  if(!map){
+    map=L.map('route-map',{scrollWheelZoom:false,attributionControl:true});
+    map.attributionControl.setPrefix(false);
+    if(tileUrl){
+      L.tileLayer(tileUrl,{maxZoom:19,attribution:config.tileAttribution||'&copy; OpenStreetMap contributors'}).on('tileerror',()=>{
+        status.textContent='Некоторые тайлы карты недоступны. Линия маршрута сохранена.';
+      }).addTo(map);
+    }else status.textContent='Подложка не настроена владельцем. Показана линия маршрута.';
+  }
+  if(routeLayer)routeLayer.remove();
+  routeLayer=L.layerGroup().addTo(map);
+  for(const route of all.filter(r=>r!==chosen)){
+    L.polyline(route.coordinates,{color:'#8793a1',weight:5,opacity:.65}).addTo(routeLayer);
+  }
+  const line=L.polyline(chosen.coordinates,{color:'#159d63',weight:6,opacity:.95}).addTo(routeLayer);
+  for(const [p,letter] of [[a,'A'],[b,'B']]){
+    const icon=L.divIcon({className:'route-map-marker'+(letter==='B'?' end':''),html:letter,iconSize:[30,30],iconAnchor:[15,15]});
+    const label=document.createElement('span');label.textContent=p.label;
+    L.marker(p.coords,{icon,alt:letter,title:letter}).bindPopup(label).addTo(routeLayer);
+  }
+  map.invalidateSize();map.fitBounds(line.getBounds().extend(a.coords).extend(b.coords),{padding:[35,35],maxZoom:17});
 }
 const normalize=v=>String(v??'').trim().toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ');
 function matchCategory(model,name,candidates){
@@ -154,15 +172,15 @@ async function weatherAt(coords){
   return data.current;
 }
 async function sampleAI(point,model){
-  const [geoResult,wResult]=await Promise.allSettled([geocode(point.coords),weatherAt(point.coords)]);
+  const [geoResult,wResult]=await Promise.allSettled([point.geo||reverseGeocode(point.coords),weatherAt(point.coords)]);
   const geo=geoResult.status==='fulfilled'?geoResult.value:null;
   const w=wResult.status==='fulfilled'?wResult.value:null;
-  const admin=geo?.getAdministrativeAreas?.()||[],local=geo?.getLocalities?.()||[];
+  const g=geo?.properties||{};
   const labels=w?weatherLabels(w.weather_code):[];
   const row={
     latitude:point.coords[0],longitude:point.coords[1],datetime:w?.time,
-    region:matchCategory(model,'region',[...admin,...local]),
-    county:matchCategory(model,'county',[...local,...admin]),
+    region:matchCategory(model,'region',[g.state,g.city]),
+    county:matchCategory(model,'county',[g.county,g.district,g.city]),
     weather:matchCategory(model,'weather',labels),
     light:matchCategory(model,'light',w?.is_day===1?['Светлое время суток','День']:w?.is_day===0?['Темное время суток','Ночь']:[]),
     road_conditions:null,nearby:null
@@ -171,12 +189,12 @@ async function sampleAI(point,model){
   const missing=Object.keys(names).filter(k=>row[k]==null).map(k=>names[k]);
   let probability=null;
   // Не оцениваем за пределами России или без надёжного сопоставления региона и погоды.
-  if(model&&geo?.getCountryCode?.()==='RU'&&row.region&&row.weather&&row.datetime){
-    const p=predictRussia(model,row);if(Number.isFinite(p)&&p>=0&&p<=1)probability=p;
+  if(model&&String(g.countrycode).toUpperCase()==='RU'&&row.region&&row.weather&&row.datetime){
+    try{const p=predictRussia(model,row);if(Number.isFinite(p)&&p>=0&&p<=1)probability=p;}catch{}
   }
   const box=document.createElement('div');box.className='route-sample';
   function add(tag,content){const el=document.createElement(tag);el.textContent=content;box.append(el)}
-  add('h3',point.label+' · '+(geo?.getAddressLine?.()||point.coords.map(x=>x.toFixed(4)).join(', ')));
+  add('h3',point.label+' · '+(geo?.label||point.coords.map(x=>x.toFixed(4)).join(', ')));
   add('p',w?('Погода: '+(labels[0]||'код '+w.weather_code)+' · '+w.temperature_2m+' °C · '+(w.is_day===1?'день':w.is_day===0?'ночь':'освещение неизвестно')+' · '+w.time):'Погода недоступна.');
   if(probability!=null){add('strong',(probability*100).toFixed(2)+'%');add('p','Условная оценка смертельного исхода при ДТП; часть признаков неизвестна.')}
   else add('p','Оценка CatBoost недоступна: нет модели или не удалось надёжно сопоставить регион/погоду.');
@@ -190,7 +208,7 @@ async function showAI(points){
   try{
     const r=await fetch('./russia-model.json',{cache:'no-store',signal:AbortSignal.timeout(15000)});
     if(!r.ok)throw Error();
-    const m=await r.json();if(m.format===1&&m.target==='fatal')model=m;
+    const m=await r.json();if(m.format===1&&m.target==='fatal'&&m.categories&&Array.isArray(m.trees))model=m;
   }catch{}
   const results=await Promise.allSettled(points.map(p=>sampleAI(p,model)));
   for(const result of results){
@@ -202,38 +220,27 @@ async function showAI(points){
 form.addEventListener('submit',async e=>{
   e.preventDefault();submit.disabled=true;
   $('route-results').hidden=true;$('route-ai').hidden=true;$('route-map-card').hidden=true;
-  $('route-resolved').textContent='';$('route-status').textContent='Подключаем карты…';
-  if(map&&multi){map.geoObjects.remove(multi);multi=null}
+  $('route-resolved').textContent='';$('route-status').textContent='Определяем адреса через Photon…';
   try{
-    await loadMaps(keyField.value.trim());
-    $('route-status').textContent='Определяем адреса…';
-    const [a,b]=await Promise.all([geocode($('route-from').value.trim()),geocode($('route-to').value.trim())]);
-    if(a.getCountryCode()!=='RU'||b.getCountryCode()!=='RU')throw Error('Этот режим рассчитан на адреса в России.');
-    const ac=a.geometry.getCoordinates(),bc=b.geometry.getCoordinates();
-    if(haversine(ac,bc)<1)throw Error('Начальная и конечная точки совпадают.');
-    $('route-resolved').textContent=a.getAddressLine()+' → '+b.getAddressLine();
-    $('route-status').textContent='Запрашиваем автомобильные маршруты с учётом пробок…';
-    const result=await timeout(ymaps.route([ac,bc],{multiRoute:true,routingMode:'auto',avoidTrafficJams:true,results:3}),30000,'Маршрутизатор не ответил.');
-    const all=candidates(result.getRoutes());
-    if(!all.length)throw Error('Нет доступных автомобильных маршрутов без известных перекрытий.');
-    const trafficAvailable=all.some(r=>r.traffic!=null);
-    const eligible=all.filter(r=>trafficAvailable?r.traffic!=null:r.base!=null).map(r=>({...r,seconds:trafficAvailable?r.traffic:r.base}));
-    const search=bidirectionalDijkstra(buildCandidateGraph(eligible),'A','B');
+    if(!photonBase||!valhallaBase)throw Error('Сервисы не настроены. Для локального теста откройте http://localhost:8000/route.html.');
+    const from=$('route-from').value.trim(),to=$('route-to').value.trim();
+    if(!from||!to)throw Error('Введите оба адреса.');
+    // Последовательно: не создаём параллельные запросы к публичному геокодеру.
+    const a=await geocode(from),b=await geocode(to);
+    if(haversine(a.coords,b.coords)<1)throw Error('Начальная и конечная точки совпадают.');
+    $('route-resolved').textContent=a.label+' → '+b.label;
+    $('route-status').textContent='Valhalla ищет автомобильный маршрут…';
+    const routes=await getRoutes(a.coords,b.coords);
+    const search=bidirectionalDijkstra(buildCandidateGraph(routes),'A','B');
     if(!search?.edges.length)throw Error('Не удалось найти путь.');
-    const chosen=eligible.find(r=>r.id===search.edges[0].routeId);
-    $('route-map-card').hidden=false;
-    if(!map)map=new ymaps.Map('route-map',{center:ac,zoom:12,controls:['zoomControl','fullscreenControl']});
-    else map.container.fitToViewport();
-    multi=result;map.geoObjects.add(multi);
-    multi.setActiveRoute(chosen.route);
-    // Карта всегда показывает выбранный алгоритмом вариант, чтобы цифры и линия не расходились.
-    multi.events.add('activeroutechange',()=>{if(multi===result&&result.getActiveRoute()!==chosen.route)result.setActiveRoute(chosen.route)});
-    const bounds=multi.getBounds();if(bounds)map.setBounds(bounds,{checkZoomRange:true,zoomMargin:35});
-    displayRoutes(all,eligible,chosen,search,trafficAvailable);
-    $('route-status').textContent='Маршрут построен. Для обновления пробок повторите расчёт.';
-    await showAI(samplePoints(chosen,ac,bc));
+    const chosen=routes.find(r=>r.id===search.edges[0].routeId);
+    displayRoutes(routes,chosen,search);
+    let mapNote='';
+    try{drawMap(routes,chosen,a,b)}catch{ $('route-map-card').hidden=true;mapNote=' Карта не загрузилась; маршрут и манёвры доступны ниже.' }
+    $('route-status').textContent='Маршрут построен. Проверьте найденные адреса.'+mapNote;
+    await showAI(samplePoints(chosen,a,b));
   }catch(err){
-    $('route-status').textContent='Не удалось завершить расчёт: '+(err?.message||'Проверьте адреса, ключ и доступ к API.');
+    $('route-status').textContent='Не удалось завершить расчёт: '+(err?.message||'Проверьте адреса и доступ к сервисам.');
   }finally{submit.disabled=false}
 });
 })();
