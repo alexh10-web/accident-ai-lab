@@ -8,9 +8,9 @@ const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,new Set(ids).size);
 for(const id of ['scene','scene-world','scene-left','scene-right','scene-label','weather','road','score','dial','bar','status','detail','calculate','reset','theme','sound-mode','custom-enabled','custom-color','custom-bg','custom-radius','appearance-trigger','appearance-dialog'])assert(ids.includes(id),id);
 assert(html.indexOf('class="lab-workspace"')<html.indexOf('id="scene"'));
-assert(html.includes('minimal-lab.css?v=1'));
-assert(fs.readFileSync('docs/sw.js','utf8').includes('./minimal-lab.css?v=1'));
-const elements=new Map(),storage=new Map([['accident-ai-appearance','liquid'],['lab-custom','true']]);
+assert(html.includes('minimal-lab.css?v=2'));
+assert(fs.readFileSync('docs/sw.js','utf8').includes('./minimal-lab.css?v=2'));
+const elements=new Map(),storage=new Map([['accident-ai-appearance','minimal'],['lab-custom','true']]);
 class Node {
  constructor(id='',className=''){
   this.id=id;this.className=className;this.textContent='';this.value='';this.checked=false;this.disabled=false;this.hidden=false;this.open=false;this.children=[];this.listeners={};this.attrs={};this.dataset={};
@@ -40,7 +40,7 @@ class Node {
 }
 function $(id){return elements.get(id)||new Node(id)}
 for(const id of ids)$(id);
-const body=new Node('','lab-page minimal');
+const body=new Node('','lab-page liquid');
 const main=new Node(),intro=new Node('','intro lab-intro'),workspace=new Node('','lab-workspace'),brandLabel=new Node();
 main.children=[new Node('','lab-header'),intro,workspace,new Node('','lab-footer')];
 const appearances=['classic','liquid','minimal','aurora','mono'].map(appearance=>{const b=new Node();b.dataset.appearance=appearance;return b});
@@ -55,8 +55,8 @@ c.accident={predict:async data=>{lastPrediction=data;return {probability:34.5}}}
 Node.prototype.add=Node.prototype.append;
 for(const file of ['renderer.js','lab.js','russia.js'])vm.runInContext(fs.readFileSync('docs/'+file,'utf8'),c,{filename:file});
 (async()=>{
- assert(body.classList.contains('minimal'));assert(!body.classList.contains('custom-theme'));
- assert.equal(storage.get('accident-ai-appearance'),'minimal');
+ assert(body.classList.contains('liquid'));assert(!body.classList.contains('custom-theme'));
+ assert.equal(storage.get('accident-ai-appearance'),'liquid');
  assert.equal(body.dataset.accent,'green');
  $('temp_c').value='-5';await $('temp_c').fire('input');
  assert.equal($('temp_cout').textContent,'-5 °C');
@@ -77,5 +77,5 @@ for(const file of ['renderer.js','lab.js','russia.js'])vm.runInContext(fs.readFi
  assert.equal(brandLabel.textContent,'Lab · CatBoost');
  await $('mode-us').fire('click');assert(!workspace.classList.contains('ru-hidden'));
  assert.equal(brandLabel.textContent,'Lab · XGBoost');
- console.log('Minimal UI smoke checks passed: migrated theme, controls, scene, calculation, reset, appearance, model switch.');
+ console.log('Liquid Glass UI smoke checks passed: migrated theme, controls, scene, calculation, reset, appearance, model switch.');
 })().catch(err=>{console.error(err);process.exitCode=1});

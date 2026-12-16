@@ -147,3 +147,67 @@ body.lab-page.minimal.dark[data-accent]{--green:var(--accent-light)}
   .lab-page .actions button{padding:11px 10px}
 }
 @media(prefers-reduced-motion:reduce){.lab-page.minimal button,.lab-page.minimal .switchrow input::before{transition:none!important}}
+
+/* Liquid Glass · default visual treatment for the redesigned Lab workspace. */
+body.lab-page.liquid{
+  color:#182f2c;
+  --card:rgba(255,255,255,.62);
+  --line:rgba(255,255,255,.84);
+  --muted:#4b625e;
+  --glass-edge:rgba(255,255,255,.9);
+  --glass-shadow:0 12px 32px #244c4012,inset 0 1px 0 #fff;
+  background:radial-gradient(ellipse at 10% 12%,#d4e5ef 0,transparent 58%),radial-gradient(ellipse at 92% 78%,#bde6cf 0,transparent 57%),#eaf3f1;
+  background-attachment:fixed;
+}
+body.lab-page.liquid.dark{
+  color:#edf8f3;
+  --card:rgba(31,49,49,.79);
+  --line:rgba(211,240,230,.16);
+  --muted:#b7ceca;
+  --glass-edge:rgba(235,252,242,.23);
+  --glass-shadow:0 12px 32px #0003,inset 0 1px 0 #ffffff17;
+  background:radial-gradient(ellipse at 12% 10%,#223d4c,transparent 58%),radial-gradient(ellipse at 90% 78%,#17473b,transparent 56%),#152727;
+  background-attachment:fixed;
+}
+.lab-page.liquid .ambient{display:none}
+.lab-page.liquid .lab-header{
+  top:12px;padding:12px 16px;min-height:60px;border-radius:22px;border:1px solid var(--glass-edge);
+  box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(24px) saturate(155%);backdrop-filter:blur(24px) saturate(155%);
+}
+.lab-page.liquid .logo{width:38px;height:38px;font-size:23px;border-radius:11px;background:linear-gradient(145deg,color-mix(in srgb,var(--accent,#087d59),white 16%),var(--accent,#087d59));box-shadow:inset 0 1px 1px #ffffff90,0 3px 8px #0001}
+.lab-page.liquid .brand b{color:inherit}
+.lab-page.liquid .card{padding:20px;border-radius:23px;border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);animation:none;-webkit-backdrop-filter:blur(24px) saturate(150%);backdrop-filter:blur(24px) saturate(150%)}
+.lab-page.liquid .ru-nav{padding:4px 0 8px;border:0;border-radius:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.lab-page.liquid .ru-tabs{padding:4px;gap:3px;border-radius:16px;background:var(--card);border:1px solid var(--glass-edge);box-shadow:inset 0 1px 0 #ffffff50}
+.lab-page.liquid .ru-tabs button{min-height:38px;border-radius:12px;background:transparent;box-shadow:none}
+.lab-page.liquid .ru-tabs button[aria-pressed=true]{color:inherit;background:color-mix(in srgb,var(--green) 15%,var(--card));box-shadow:inset 0 1px 1px #ffffff55,0 2px 6px #0001}
+.lab-page.liquid .actions button,.lab-page.liquid #ru-calculate{border-radius:14px;min-height:44px}
+.lab-page.liquid #calculate,.lab-page.liquid #ru-calculate{background:linear-gradient(145deg,color-mix(in srgb,var(--accent,#087d59),white 12%),var(--accent,#087d59));color:#fff;border:1px solid #ffffff58;box-shadow:inset 0 1px 1px #ffffff66,0 4px 14px #174c4027}
+.lab-page.liquid #theme,.lab-page.liquid #reset,.lab-page.liquid .rotation-controls button{border:1px solid var(--glass-edge);background:var(--card);box-shadow:inset 0 1px 1px #ffffff68}
+.lab-page.liquid .rotation-controls button{border-radius:12px;min-height:38px}
+.lab-page.liquid button:hover:not(:disabled){transform:none;filter:brightness(.98)}
+.lab-page.liquid button:active:not(:disabled){transform:scale(.97)}
+.lab-page.liquid .field input[type=range]{margin:12px 0 9px;height:7px}
+.lab-page.liquid .switchrow{border-bottom-color:color-mix(in srgb,var(--muted),transparent 82%)}
+.lab-page.liquid .field output{color:var(--green)}
+.lab-page.liquid .road-group,.lab-page.liquid .lab-footer{border-color:color-mix(in srgb,var(--muted),transparent 78%)}
+.lab-page.liquid .scene{height:clamp(290px,43vh,420px);border:1px solid var(--glass-edge);border-radius:15px;background:radial-gradient(ellipse at 50% 20%,#f0f7f8,#c5dcd7 82%);box-shadow:inset 0 1px 6px #527b6b16}
+.lab-page.liquid .scene.night{background:radial-gradient(ellipse at 50% 25%,#354d62,#1c3439 82%)}
+.lab-page.liquid.dark .scene:not(.night){background:radial-gradient(ellipse at 50% 25%,#526d72,#344a46 82%)}
+.lab-page.liquid .scene-world{--model-size:.91;scale:1;transform:translate(-50%,-50%) rotateX(48deg) rotateZ(var(--angle,-18deg)) scale(var(--model-size))}
+.lab-page.liquid .result{background:var(--card)}
+.lab-page.liquid .dial{width:96px;height:96px;background:conic-gradient(var(--risk) var(--pct),#63877926 0)}
+.lab-page.liquid .dial::before{inset:7px;background:color-mix(in srgb,var(--card) 90%,#edf6f1)}
+.lab-page.liquid.dark .dial::before{background:#263e3a}
+.lab-page.liquid .dial span{font-size:23px;font-variant-numeric:tabular-nums;letter-spacing:-.7px;color:inherit}
+.lab-page.liquid .ru-panel input,.lab-page.liquid .ru-panel select{border-radius:12px;background:var(--card)}
+.lab-page.liquid .ru-panel .ru-result{border-radius:17px;background:color-mix(in srgb,var(--green) 6%,var(--card))}
+.lab-page.liquid.custom-theme{background:var(--custom-bg)}
+.lab-page.liquid.custom-theme.dark{background:color-mix(in srgb,var(--custom-bg),#10141c 85%)}
+.lab-page.liquid.custom-theme .card{border-radius:var(--custom-radius)}
+.lab-page.liquid.custom-theme #calculate,.lab-page.liquid.custom-theme .logo{background:var(--custom-accent);color:var(--custom-ink)}
+@media(max-width:900px){.lab-page.liquid .card{padding:16px}.lab-page.liquid .scene-world{--model-size:.78}}
+@media(max-width:720px){.lab-page.liquid .lab-header{padding:10px 12px;top:8px}.lab-page.liquid .scene{height:clamp(275px,46vh,360px)}.lab-page.liquid .scene-world{--model-size:.8}.lab-page.liquid .ru-nav{padding:2px 0 7px}}
+@media(max-width:400px){.lab-page.liquid .scene-world{--model-size:.65}.lab-page.liquid .dial{width:88px;height:88px}.lab-page.liquid .logo{width:34px;height:34px}.lab-page.liquid .lab-header{gap:7px}}
+@media(prefers-reduced-transparency:reduce){body.lab-page.liquid{--card:#f5faf7;--glass-edge:#d6e0d9;background:#eaf3f1}body.lab-page.liquid.dark{--card:#243630;--glass-edge:#45564e;background:#172b25}.lab-page.liquid .card,.lab-page.liquid .lab-header{-webkit-backdrop-filter:none;backdrop-filter:none}}
+@media(prefers-reduced-motion:reduce){.lab-page.liquid button{transition:none!important}}
