@@ -30,24 +30,24 @@ if(typeof module!=='undefined') module.exports=predictRussia;
 if(typeof document!=='undefined' && document.getElementById('scene')) {
   const main=document.querySelector('main');
   const intro=main.querySelector('.intro');
-  const us=[...main.children].filter(e=>e.matches('.lab-tools,.scene-card,.grid,.actions,.result,.analytics-card'));
+  const us=[...main.children].filter(e=>e.matches('.lab-workspace,.lab-tools,.scene-card,.grid,.actions,.result,.analytics-card'));
   const nav=document.createElement('section');
   nav.className='card ru-nav';
-  nav.innerHTML='<span class="eyebrow">ВЫБОР МОДЕЛИ</span><div class="ru-tabs" role="group" aria-label="Модель"><button id="mode-us" aria-pressed="true">США · XGBoost</button><button id="mode-ru" aria-pressed="false">Россия · CatBoost</button></div>';
+  nav.innerHTML='<span class="eyebrow">Модель</span><div class="ru-tabs" role="group" aria-label="Модель"><button id="mode-us" aria-pressed="true">США · XGBoost</button><button id="mode-ru" aria-pressed="false">Россия · CatBoost</button></div>';
   intro.after(nav);
   const panel=document.createElement('section');
   panel.className='card ru-panel';
   panel.hidden=true;
-  panel.innerHTML=`<span class="eyebrow">ACCIDENT AI RUSSIA</span><h2>Оценка смертельного исхода при ДТП</h2>
-  <p>Калиброванная оценка вероятности наличия погибших при условии, что зарегистрированное ДТП произошло. Не прогноз возникновения аварии.</p>
+  panel.innerHTML=`<h2>Оценка смертельного исхода при ДТП</h2>
+  <p>Калиброванная оценка наличия погибших при условии зарегистрированного ДТП. Не вероятность возникновения аварии.</p>
   <p id="ru-load" role="status">Модель не загружена.</p>
   <form id="ru-form"><div class="ru-fields" id="ru-categories"></div><div class="ru-fields">
   <label>Широта<input name="latitude" type="number" step="any" min="-90" max="90" required placeholder="55.75"></label>
   <label>Долгота<input name="longitude" type="number" step="any" min="-180" max="180" required placeholder="37.62"></label>
   <label>Местные дата и время<input name="datetime" type="datetime-local" required></label></div>
-  <p>Выбирайте значения из обучающей базы; район и координаты должны соответствовать региону. Редкие значения объединены при обучении. «Неизвестно» — только если данных нет.</p>
-  <button id="ru-calculate" type="submit" disabled>✦ Рассчитать вероятность</button></form>
-  <div class="ru-result" aria-live="polite"><span class="eyebrow">РЕЗУЛЬТАТ</span><strong id="ru-score">—</strong><p id="ru-detail">Заполните параметры.</p><div class="track"><div id="ru-bar"></div></div></div>
+  <p>Район и координаты должны соответствовать региону. «Неизвестно» — если данных нет.</p>
+  <button id="ru-calculate" type="submit" disabled>Провести анализ</button></form>
+  <div class="ru-result" aria-live="polite"><span class="eyebrow">Результат модели</span><strong id="ru-score">—</strong><p id="ru-detail">Заполните параметры.</p><div class="track"><div id="ru-bar"></div></div></div>
   <p id="ru-metrics"></p><p>Экспериментальная модель. Не использовать для решений о безопасности движения.</p>`;
   nav.after(panel);
   const get=id=>document.getElementById(id);
@@ -79,7 +79,7 @@ if(typeof document!=='undefined' && document.getElementById('scene')) {
     panel.hidden=!ru;us.forEach(e=>e.classList.toggle('ru-hidden',ru));
     get('mode-us').setAttribute('aria-pressed',String(!ru));
     get('mode-ru').setAttribute('aria-pressed',String(ru));
-    main.querySelector('.brand small').textContent=ru?'WEB / CATBOOST · RUSSIA':'WEB / XGBOOST';
+    main.querySelector('.brand small').textContent=ru?'Lab · CatBoost':'Lab · XGBoost';
     if(ru)load();
   }
   get('mode-us').onclick=()=>mode(false);get('mode-ru').onclick=()=>mode(true);
