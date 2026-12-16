@@ -173,3 +173,25 @@
 .scene.snow .cafe-patio{background:#dce1dc}
 .scene.snow .cafe-awning{border-top:3px solid #e8efeb}
 .scene.wet .cafe-patio{background:#a9afa7}
+
+/* Scripted accident vignette: separate layer, no impact on the traffic engine. */
+.crash-layer{position:absolute;inset:0;pointer-events:none;transform-style:preserve-3d}
+.scene.traffic-demo .traffic-layer{visibility:hidden}
+.crash-actor{transform-style:preserve-3d}
+.crash-actor .traffic-glow{display:none}
+.crash-wreck .traffic-model .car-body,.crash-wreck .traffic-model .car-roof{background:linear-gradient(125deg,#353536,var(--side) 65%,#282a2b)}
+.crash-wreck .traffic-model .car-glass{background:linear-gradient(140deg,#8499a5,#1e282c)}
+.crash-effect{position:absolute;left:0;top:0;width:0;height:0;transform-style:preserve-3d;pointer-events:none}
+.crash-shadow,.crash-ground-glow{position:absolute;left:-20px;top:-29px;width:40px;height:58px;border-radius:50%;background:radial-gradient(ellipse,#191b20aa,transparent 70%);opacity:0}
+.crash-ground-glow{left:-37px;top:-37px;width:74px;height:74px;background:radial-gradient(circle,#ff903ba8,#ffbe493e 38%,transparent 69%);transform:translateZ(.8px)}
+.crash-flame{position:absolute;left:-15px;top:-18px;width:30px;height:36px;transform:translateZ(26px) rotateX(-90deg);opacity:0;transform-style:preserve-3d}
+.crash-flame i{position:absolute;bottom:0;display:block;width:17px;height:27px;background:linear-gradient(0deg,#fff1ad 3%,#ffd248 27%,#f57f20 55%,#ce3c17 85%,transparent);border-radius:68% 32% 53% 47% / 80% 75% 25% 20%;transform-origin:50% 100%;animation:crash-fire .83s ease-in-out infinite alternate}
+.crash-flame i:nth-child(1){left:0;height:24px;animation-delay:-.4s}
+.crash-flame i:nth-child(2){left:8px;height:34px;background:linear-gradient(0deg,#fff9bd,#ffc647 44%,#e96a1d 73%,transparent);animation-delay:-.2s}
+.crash-flame i:nth-child(3){right:0;height:28px;animation-delay:-.7s}
+@keyframes crash-fire{0%{transform:scale(.88,.9) rotate(-8deg)}100%{transform:scale(1.05,1.12) rotate(7deg)}}
+.crash-blast{position:absolute;left:-25px;top:-25px;width:50px;height:50px;border-radius:50%;background:radial-gradient(circle,#fff6c4 0 10%,#ffb640 25%,#ef6d29 45%,#6e3f2a88 62%,transparent 73%);opacity:0}
+.crash-smoke{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle,#444348 0 28%,#605957 48%,#65605b55 65%,transparent 73%);opacity:0}
+.crash-spark{position:absolute;left:-4px;top:-1px;width:8px;height:2px;background:#ffe4a3;border-radius:50%;box-shadow:0 0 4px #f7a23c;opacity:0}
+.scene.traffic-paused .crash-flame i,.scene.crash-static .crash-flame i{animation-play-state:paused}
+@media(prefers-reduced-motion:reduce){.crash-flame i{animation:none}}

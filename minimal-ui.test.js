@@ -6,11 +6,11 @@ const assert=require('node:assert/strict');
 const html=fs.readFileSync('docs/index.html','utf8');
 const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(ids.length,new Set(ids).size);
-for(const id of ['scene','scene-world','scene-left','scene-right','scene-label','traffic-layer','traffic-label','traffic-pause','weather','road','score','dial','bar','status','detail','calculate','reset','theme','sound-mode','custom-enabled','custom-color','custom-bg','custom-radius','appearance-trigger','appearance-dialog'])assert(ids.includes(id),id);
+for(const id of ['scene','scene-world','scene-left','scene-right','scene-label','traffic-layer','crash-layer','traffic-label','traffic-pause','weather','road','score','dial','bar','status','detail','calculate','reset','theme','sound-mode','custom-enabled','custom-color','custom-bg','custom-radius','appearance-trigger','appearance-dialog'])assert(ids.includes(id),id);
 assert(html.indexOf('class="lab-workspace"')<html.indexOf('id="scene"'));
 assert(html.includes('minimal-lab.css?v=2'));
 assert(fs.readFileSync('docs/sw.js','utf8').includes('./minimal-lab.css?v=2'));
-for(const asset of ['traffic.css?v=2','traffic.js?v=1','traffic-scene.js?v=1']){
+for(const asset of ['traffic.css?v=3','traffic.js?v=1','crash.js?v=1','traffic-scene.js?v=2']){
  assert(html.includes(asset));
  assert(fs.readFileSync('docs/sw.js','utf8').includes('./'+asset));
 }
@@ -55,17 +55,17 @@ main.children=[new Node('','lab-header'),intro,workspace,new Node('','lab-footer
 const appearances=['classic','liquid','minimal','aurora','mono'].map(appearance=>{const b=new Node();b.dataset.appearance=appearance;return b});
 const accents=['green','blue','purple','pink','orange','teal','graphite'].map(accent=>{const b=new Node();b.dataset.accent=accent;return b});
 const doc={body,getElementById:$,createElement:()=>new Node(),querySelector:selector=>selector==='main'?main:null,querySelectorAll:selector=>selector.includes('range')?[...elements.values()].filter(e=>e.type==='range'):selector.includes('data-appearance')?[...appearances,...accents]:[]};
-let lastPrediction=null;const frames=[];
+let lastPrediction=null;const frames=[],motion={matches:true};
 const fakeRussia={format:1,target:'fatal',winner:'CatBoost',width:13,numeric_start:6,categories:{},options:Object.fromEntries(['region','county','light','weather','road_conditions','nearby'].map(name=>[name,['Тест']])),medians:[0,0,0,0,0,0,0],trees:[],scale:1,bias:0,calibration:[1,0],threshold:.5};
 for(const el of [ $('custom-color'),$('custom-bg') ])el.value='#1261c4';
-const c=vm.createContext({document:doc,navigator:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},performance:{now:()=>1000},requestAnimationFrame:fn=>{fn(1850);return 1},cancelAnimationFrame:()=>{},matchMedia:()=>({matches:true}),fetch:async()=>({ok:true,json:async()=>fakeRussia}),console,Option:function(label,value){this.text=label;this.value=value},window:null});
+const c=vm.createContext({document:doc,navigator:{},localStorage:{getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,String(v))},performance:{now:()=>1000},requestAnimationFrame:fn=>{fn(1850);return 1},cancelAnimationFrame:()=>{},matchMedia:()=>motion,fetch:async()=>({ok:true,json:async()=>fakeRussia}),console,Option:function(label,value){this.text=label;this.value=value},window:null});
 c.window=c;
 c.accident={predict:async data=>{lastPrediction=data;return {probability:34.5}}};
 Node.prototype.add=Node.prototype.append;
 for(const file of ['renderer.js','lab.js','russia.js'])vm.runInContext(fs.readFileSync('docs/'+file,'utf8'),c,{filename:file});
 (async()=>{
  c.requestAnimationFrame=fn=>{frames.push(fn);return frames.length};
- for(const file of ['traffic.js','traffic-scene.js'])vm.runInContext(fs.readFileSync('docs/'+file,'utf8'),c,{filename:file});
+ for(const file of ['traffic.js','crash.js','traffic-scene.js'])vm.runInContext(fs.readFileSync('docs/'+file,'utf8'),c,{filename:file});
  const traffic=$('traffic-layer'),pause=$('traffic-pause');
  assert.equal(traffic.children.length,4);assert.equal(pause.getAttribute('aria-pressed'),'true');
  const initial=traffic.children[0].style.transform;
@@ -86,7 +86,26 @@ for(const file of ['renderer.js','lab.js','russia.js'])vm.runInContext(fs.readFi
  $('has_amenity').checked=true;await $('has_amenity').fire('change');assert($('scene').classList.contains('has_amenity'));
  await $('scene-right').fire('click');assert.equal($('scene-world').style['--angle'],'-3deg');
  await $('calculate').fire('click');assert.equal($('score').textContent,'34.5%');assert.equal(lastPrediction.has_junction,true);assert.equal(lastPrediction.temp_c,-5);
- await $('reset').fire('click');assert.equal($('score').textContent,'—');assert(!$('scene').classList.contains('has_junction'));assert(!$('scene').classList.contains('has_amenity'));assert.equal(traffic.children.length,4);
+ const crash=$('crash-layer'),scene=$('scene');
+ assert(scene.classList.contains('traffic-demo'));assert(scene.classList.contains('crash-static'));assert.equal(crash.children.length,2);
+ assert($('traffic-label').textContent.includes('Перевороты'));
+ assert($('traffic-label').textContent.includes('Возгорание'));
+ await $('reset').fire('click');assert.equal($('score').textContent,'—');assert(!$('scene').classList.contains('has_junction'));assert(!$('scene').classList.contains('has_amenity'));assert.equal(traffic.children.length,4);assert.equal(crash.children.length,0);assert(!scene.classList.contains('traffic-demo'));
+ motion.matches=false;
+ $('has_crossing').checked=true;await $('has_crossing').fire('change');
+ await $('calculate').fire('click');
+ assert(scene.classList.contains('traffic-demo'));assert(!scene.classList.contains('crash-static'));assert.equal(crash.children.length,4);
+ assert.equal(lastPrediction.has_crossing,true);
+ assert($('traffic-label').textContent.includes('Столкновение'));
+ assert.equal($('score').textContent,'34.5%');
+ c.requestAnimationFrame=fn=>{frames.push(fn);return frames.length};
+ let clock=7000;const advance=(n)=>{for(let i=0;i<n;i++)frames.shift()(clock+=50)};
+ advance(40);assert($('traffic-label').textContent.includes('Возгорание'));
+ assert(crash.children[0].classList.contains('crash-wreck'));assert(crash.children[1].classList.contains('crash-wreck'));
+ await pause.fire('click');const stopped=crash.children[0].style.transform;
+ advance(50);assert.equal(crash.children[0].style.transform,stopped);assert.equal(crash.children.length,4);
+ await pause.fire('click');advance(150);assert.equal(crash.children.length,0);assert(!scene.classList.contains('traffic-demo'));
+ await $('reset').fire('click');c.requestAnimationFrame=fn=>{fn(1850);return 1};
  await $('theme').fire('click');assert(body.classList.contains('dark'));
  for(let i=0;i<5;i++)await $('appearance-trigger').fire('click');
  assert($('appearance-dialog').open);
@@ -99,5 +118,5 @@ for(const file of ['renderer.js','lab.js','russia.js'])vm.runInContext(fs.readFi
  assert.equal(brandLabel.textContent,'Lab · CatBoost');
  await $('mode-us').fire('click');assert(!workspace.classList.contains('ru-hidden'));
  assert.equal(brandLabel.textContent,'Lab · XGBoost');
- console.log('Liquid Glass UI smoke checks passed: migrated theme, controls, scene, traffic pause/resume/reset, calculation, appearance, model switch.');
+ console.log('Liquid Glass UI smoke checks passed: migrated theme, controls, scene, traffic pause/resume/reset, crash modes and cleanup, calculation, appearance, model switch.');
 })().catch(err=>{console.error(err);process.exitCode=1});

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="lab.css?v=11">
   <link rel="stylesheet" href="russia.css?v=1">
   <link rel="stylesheet" href="minimal-lab.css?v=2">
-  <link rel="stylesheet" href="traffic.css?v=2">
+  <link rel="stylesheet" href="traffic.css?v=3">
 </head>
 <body class="lab-page liquid" data-accent="green">
   <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -39,7 +39,7 @@
             <h2>Дорожная сцена</h2>
             <div class="lab-tools"><label><input id="sound-mode" type="checkbox"> Звук</label></div>
           </div>
-          <div id="scene" class="scene" role="img" aria-label="Условная трёхмерная визуализация дорожных условий"><div id="scene-world" class="scene-world"><div class="scene-road"></div><div class="scene-crossroad"></div><div class="junction-markings"><i></i><i></i><i></i><i></i></div><div class="scene-crossing"></div><div class="junction-crossings"><i></i><i></i><i></i><i></i></div><div class="scene-bump"></div><div class="scene-cafe" role="img" aria-label="Кафе 10Б IT класс"><div class="cafe-patio"><span class="cafe-table table-a"></span><span class="cafe-table table-b"></span><span class="cafe-planter planter-a"></span><span class="cafe-planter planter-b"></span></div><div class="cafe-footprint"></div><div class="cafe-wall cafe-wall-back"></div><div class="cafe-wall cafe-wall-left"></div><div class="cafe-wall cafe-wall-right"></div><div class="cafe-wall cafe-front"><span class="cafe-sign">10Б IT класс</span><div class="cafe-storefront"><span class="cafe-window"></span><span class="cafe-door"></span><span class="cafe-window"></span></div></div><div class="cafe-roof"><span class="cafe-skylight"></span><span class="cafe-roof-vent"></span></div><div class="cafe-awning"></div><div class="cafe-step"></div><div class="cafe-path"></div></div><div class="scene-tree tree-a"></div><div class="scene-tree tree-b"></div><div class="scene-signal"><div class="signal-pole"></div><div class="signal-arm"></div><div class="signal-head primary"><i></i><i></i><i></i></div><div class="signal-head overhead"><i></i><i></i><i></i></div></div><div class="scene-walkways"><i class="walk-v west top"></i><i class="walk-v west bottom"></i><i class="walk-v east top"></i><i class="walk-v east bottom"></i><i class="walk-h north start"></i><i class="walk-h north end"></i><i class="walk-h south start"></i><i class="walk-h south end"></i></div><div class="scene-lamp lamp-a"><i></i><b></b></div><div class="scene-lamp lamp-b"><i></i><b></b></div><div id="traffic-layer" class="traffic-layer" aria-hidden="true"></div></div><div class="scene-weather"></div></div>
+          <div id="scene" class="scene" role="img" aria-label="Условная трёхмерная визуализация дорожных условий"><div id="scene-world" class="scene-world"><div class="scene-road"></div><div class="scene-crossroad"></div><div class="junction-markings"><i></i><i></i><i></i><i></i></div><div class="scene-crossing"></div><div class="junction-crossings"><i></i><i></i><i></i><i></i></div><div class="scene-bump"></div><div class="scene-cafe" role="img" aria-label="Кафе 10Б IT класс"><div class="cafe-patio"><span class="cafe-table table-a"></span><span class="cafe-table table-b"></span><span class="cafe-planter planter-a"></span><span class="cafe-planter planter-b"></span></div><div class="cafe-footprint"></div><div class="cafe-wall cafe-wall-back"></div><div class="cafe-wall cafe-wall-left"></div><div class="cafe-wall cafe-wall-right"></div><div class="cafe-wall cafe-front"><span class="cafe-sign">10Б IT класс</span><div class="cafe-storefront"><span class="cafe-window"></span><span class="cafe-door"></span><span class="cafe-window"></span></div></div><div class="cafe-roof"><span class="cafe-skylight"></span><span class="cafe-roof-vent"></span></div><div class="cafe-awning"></div><div class="cafe-step"></div><div class="cafe-path"></div></div><div class="scene-tree tree-a"></div><div class="scene-tree tree-b"></div><div class="scene-signal"><div class="signal-pole"></div><div class="signal-arm"></div><div class="signal-head primary"><i></i><i></i><i></i></div><div class="signal-head overhead"><i></i><i></i><i></i></div></div><div class="scene-walkways"><i class="walk-v west top"></i><i class="walk-v west bottom"></i><i class="walk-v east top"></i><i class="walk-v east bottom"></i><i class="walk-h north start"></i><i class="walk-h north end"></i><i class="walk-h south start"></i><i class="walk-h south end"></i></div><div class="scene-lamp lamp-a"><i></i><b></b></div><div class="scene-lamp lamp-b"><i></i><b></b></div><div id="traffic-layer" class="traffic-layer" aria-hidden="true"></div><div id="crash-layer" class="crash-layer" aria-hidden="true"></div></div><div class="scene-weather"></div></div>
           <div class="scene-controls">
             <div class="scene-meta"><span id="scene-label"></span><span id="traffic-label"></span></div>
             <div class="rotation-controls" role="group" aria-label="Поворот сцены">
@@ -48,7 +48,7 @@
               <button id="scene-right" type="button" aria-label="Повернуть вправо" title="Повернуть вправо">↷</button>
             </div>
           </div>
-          <p class="scene-note">Условное движение транспорта; не реальные данные о трафике и не симуляция ДТП.</p>
+          <p class="scene-note">Движение и ДТП — условная демонстрация, не прогноз модели.</p>
         </section>
         <section class="card result" aria-live="polite">
           <div class="result-copy">
@@ -90,7 +90,8 @@
   <script src="lab.js?v=11"></script>
   <script src="weather.js?v=11"></script>
   <script src="traffic.js?v=1"></script>
-  <script src="traffic-scene.js?v=1"></script>
+  <script src="crash.js?v=1"></script>
   <script src="russia.js?v=3"></script>
+  <script src="traffic-scene.js?v=2"></script>
 </body>
 </html>
