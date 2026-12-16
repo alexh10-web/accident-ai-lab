@@ -4,10 +4,13 @@ const vm=require('node:vm');
 const fs=require('node:fs');
 const assert=require('node:assert/strict');
 class Element {
-  constructor(){this.children=[];this.className='';this.classList={add:()=>{}};this.textContent='';this.value='';this.hidden=true;this.disabled=false}
+  constructor(){this.attrs={};this.children=[];this.className='';this.classList={add:()=>{}};this.textContent='';this.value='';this.hidden=true;this.disabled=false}
   replaceChildren(){this.children=[]}
   append(...els){this.children.push(...els)}
-  addEventListener(event,handler){this[event]=handler}
+  addEventListener(event,handler){if(event==='focus')this.focusHandler=handler;else this[event]=handler}
+  setAttribute(name,value){this.attrs[name]=value}
+  removeAttribute(name){delete this.attrs[name]}
+  focus(){if(typeof this.focusHandler==='function')this.focusHandler()}
 }
 const elements=new Map(),$=id=>{if(!elements.has(id))elements.set(id,new Element());return elements.get(id)};
 const document={getElementById:id=>id==='scene'?null:$(id),createElement:()=>new Element(),body:new Element()};
@@ -37,8 +40,10 @@ const L={map:()=>map,tileLayer:layer,layerGroup:layer,polyline:()=>{lines++;retu
 const response=data=>({ok:true,json:async()=>data});
 const context=vm.createContext({
  document,location:{hostname:'localhost',href:'http://localhost:8000/route.html'},L,
- localStorage:{getItem:()=>null},URL,URLSearchParams,AbortSignal,setTimeout:fn=>{fn();return 0},
+ localStorage:{getItem:()=>null},URL,URLSearchParams,AbortSignal,setTimeout:fn=>{fn();return 0},clearTimeout:()=>{},
+ navigator:{geolocation:{getCurrentPosition(ok){ok({coords:{latitude:a[0],longitude:a[1],accuracy:12}})}}},
  fetch:async(url,options)=>{
+   if(String(url).includes('route-addresses.json'))return response(['Москва, Тверская улица, 5','Москва, Арбат, 8']);
    if(String(url).includes('russia-model.json'))return hasModel?response(model):{ok:false};
    const u=new URL(url);
    if(u.hostname==='nominatim.openstreetmap.org'){
@@ -67,7 +72,16 @@ const context=vm.createContext({
 context.window=context;
 for(const file of ['route-config.js','route-core.js','route-provider.js','russia.js','route.js'])vm.runInContext(fs.readFileSync('docs/'+file,'utf8'),context,{filename:file});
 (async()=>{
- $('route-from').value='Москва, А';$('route-to').value='Москва, Б';
+ $('route-from').value='Мос';$('route-from').focus();$('route-from').input();
+ assert.equal($('route-from-suggestions').children[0].textContent,'Москва');
+ await new Promise(resolve=>setImmediate(resolve));
+ $('route-from').value='Москва, Тве';$('route-from').input();
+ assert.equal($('route-from-suggestions').children[0].textContent,'Москва, Тверская улица, 5');
+ $('route-from').keydown({key:'ArrowDown',preventDefault(){}});
+ $('route-from').keydown({key:'Enter',preventDefault(){}});
+ assert.equal($('route-from').value,'Москва, Тверская улица, 5');
+ assert.equal($('route-from-suggestions').hidden,true);
+ $('route-from').value='Москва, А';$('route-from').input();$('route-to').value='Москва, Б';
  assert.equal(calls.nominatim,0);
  const submit=()=>$('route-form').submit({preventDefault(){}});
  await submit();
@@ -83,7 +97,14 @@ for(const file of ['route-config.js','route-core.js','route-provider.js','russia
  assert.deepEqual(calls,{nominatim:3,valhalla:1,weather:6});
  assert.match($('route-ai-status').textContent,/Файл российской модели не найден/);
  assert.equal($('route-results').hidden,false);
- fail=true;$('route-from').value='Новый адрес';await submit();
+ $('route-locate-from').click();
+ assert.equal($('route-from').value,'Моё местоположение');
+ assert.equal($('route-locate-from').attrs['aria-pressed'],'true');
+ await submit();
+ assert.equal($('route-results').hidden,false);
+ assert.equal(calls.nominatim,3); // точка GPS не отправляется геокодеру
+ assert.match($('route-resolved').textContent,/Моё местоположение/);
+ fail=true;$('route-from').value='Новый адрес';$('route-from').input();await submit();
  assert.match($('route-status').textContent,/слишком много запросов/);
  assert.equal($('route-results').hidden,true);
  assert.equal($('route-submit').disabled,false);

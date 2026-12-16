@@ -8,9 +8,10 @@ const nominatimBase=config.nominatimBase||(local?'https://nominatim.openstreetma
 const valhallaBase=config.valhallaBase||(local?'https://valhalla1.openstreetmap.de':'');
 const tileUrl=config.tileUrl||(local?'https://tile.openstreetmap.org/{z}/{x}/{y}.png':'');
 let map,routeLayer;
-$('route-services').textContent=local
-  ? 'Локальный тест: Nominatim + Valhalla + OpenStreetMap. Без ключей; только редкие ручные запросы к общим демо-серверам.'
-  : nominatimBase&&valhallaBase?'Подключены настроенные владельцем сервисы Nominatim и Valhalla.':'Для публичной версии владелец должен настроить разрешённые сервисы в route-config.js. Бесплатные демо-серверы включены только на localhost.';
+if(!nominatimBase||!valhallaBase){
+  $('route-services').hidden=false;
+  $('route-services').textContent='Настройте сервисы в route-config.js.';
+}
 try{
   const theme=localStorage.getItem('accident-ai-appearance');
   const accent=localStorage.getItem('accident-ai-accent');
@@ -43,9 +44,146 @@ async function nominatim(path,params){
   memo.set(key,{time:Date.now(),data});
   return data;
 }
+// Подсказки городов и ранее найденных адресов доступны без запросов к API.
+const cities=('Москва|Санкт-Петербург|Новосибирск|Екатеринбург|Казань|Красноярск|Нижний Новгород|Челябинск|Уфа|Самара|Ростов-на-Дону|Краснодар|Омск|Воронеж|Пермь|Волгоград|Саратов|Тюмень|Тольятти|Ижевск|Барнаул|Ульяновск|Иркутск|Хабаровск|Ярославль|Владивосток|Махачкала|Томск|Оренбург|Кемерово|Рязань|Астрахань|Пенза|Липецк|Киров|Тула|Чебоксары|Калининград|Курск|Ставрополь|Сочи|Улан-Удэ|Тверь|Иваново|Брянск|Белгород|Сургут|Владимир|Архангельск|Калуга|Смоленск|Якутск|Вологда|Орёл|Саранск|Мурманск|Тамбов|Псков|Новороссийск|Химки|Балашиха|Подольск|Мытищи|Королёв|Люберцы|Одинцово|Коломна|Домодедово|Сергиев Посад|Щёлково|Раменское|Реутов|Долгопрудный|Пушкино|Красногорск|Великий Новгород|Петрозаводск|Сыктывкар|Йошкар-Ола|Грозный|Нальчик|Владикавказ|Чита|Благовещенск|Южно-Сахалинск|Магадан|Петропавловск-Камчатский').split('|');
+const recent=[];
+let offlineEntries=[],indexPromise;
+const selectedPoints=new Map(),fields=new Map();
+let busy=false,locating=false;
+function refreshBusy(){
+  submit.disabled=busy||locating;
+  for(const field of fields.values()){field.locate.disabled=busy||locating;field.input.disabled=busy||locating}
+}
+function loadAddressIndex(){
+  // Файл создаётся пользователем из своего датасета; не включён в публичную сборку.
+  if(!local||!config.addressIndex)return Promise.resolve();
+  if(!indexPromise)indexPromise=fetch(config.addressIndex).then(async r=>{
+    if(!r.ok)return;
+    const entries=await r.json();
+    if(Array.isArray(entries))offlineEntries=entries.filter(x=>typeof x==='string').map(label=>({label,normalized:normalizeAddress(label)}));
+  }).catch(()=>{});
+  return indexPromise;
+}
+function rememberAddress(label){
+  if(typeof label!=='string'||!label.trim())return;
+  const i=recent.indexOf(label);if(i>=0)recent.splice(i,1);
+  recent.unshift(label);if(recent.length>60)recent.pop();
+}
+function localOptions(query){
+  const first=addressSuggestions(query,[...recent,...cities]);
+  const extra=first.length<7?addressSuggestions(query,offlineEntries,7):[];
+  return [...new Set([...first,...extra])].slice(0,7).map(label=>({label}));
+}
+function configuredAutocomplete(){
+  if(!config.autocompleteBase)return null;
+  try{
+    const url=new URL(config.autocompleteBase,location.href);
+    // Публичные сервисы не используются как автоматические подсказчики.
+    if(!['http:','https:'].includes(url.protocol)||['photon.komoot.io','nominatim.openstreetmap.org'].includes(url.hostname.toLowerCase()))return null;
+    return url.href;
+  }catch{return null}
+}
+const autocompleteBase=configuredAutocomplete();
+function createField(name){
+  const input=$('route-'+name),list=$('route-'+name+'-suggestions'),locate=$('route-locate-'+name);
+  const field={input,list,locate,options:[],active:-1,version:0,timer:null,focused:false};
+  fields.set(name,field);
+  function close(){
+    field.version++;clearTimeout(field.timer);field.active=-1;field.options=[];list.hidden=true;
+    input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');
+  }
+  field.close=close;
+  function highlight(i){
+    field.active=i;
+    field.options.forEach((_,n)=>list.children[n].setAttribute('aria-selected',String(n===i)));
+    if(i>=0)input.setAttribute('aria-activedescendant',list.children[i].id);
+    else input.removeAttribute('aria-activedescendant');
+  }
+  function choose(i){
+    const option=field.options[i];if(!option)return;
+    input.value=option.label;
+    selectedPoints.delete(name);
+    if(option.place)selectedPoints.set(name,{value:input.value,place:option.place});
+    locate.setAttribute('aria-pressed','false');
+    input.focus();close();
+  }
+  function render(options){
+    field.options=options.slice(0,7);field.active=-1;list.replaceChildren();
+    input.removeAttribute('aria-activedescendant');
+    field.options.forEach((option,i)=>{
+      const item=document.createElement('button');item.type='button';item.tabIndex=-1;
+      item.className='route-suggestion';item.id='route-'+name+'-option-'+i;
+      item.setAttribute('role','option');item.setAttribute('aria-selected','false');
+      item.textContent=option.label;
+      item.addEventListener('pointerdown',e=>e.preventDefault());
+      item.addEventListener('click',()=>choose(i));list.append(item);
+    });
+    list.hidden=!field.options.length;input.setAttribute('aria-expanded',String(!list.hidden));
+  }
+  function update(){
+    clearTimeout(field.timer);
+    const query=input.value.trim(),version=++field.version;
+    if(!query||selectedPoints.get(name)?.value===query){close();return}
+    const current=()=>field.focused&&version===field.version&&input.value.trim()===query&&!busy&&!locating;
+    render(localOptions(query));
+    if(query.length>=2)loadAddressIndex().then(()=>{if(current())render(localOptions(query))});
+    if(!autocompleteBase||query.length<3)return;
+    // Только оператором настроенный сервис, с задержкой и защитой от устаревших ответов.
+    field.timer=setTimeout(async()=>{
+      if(!current())return;
+      try{
+        const url=endpoint(autocompleteBase,'api');url.search=new URLSearchParams({q:query+', Россия',limit:'7',lang:'ru'});
+        const data=await fetchJSON(url,{},'Photon');
+        if(!current())return;
+        const remote=photonSuggestions(data),seen=new Set(remote.map(x=>normalizeAddress(x.label)));
+        render([...remote,...localOptions(query).filter(x=>!seen.has(normalizeAddress(x.label)))]);
+      }catch{} // Локальные подсказки остаются при ошибке сети.
+    },450);
+  }
+  input.addEventListener('focus',()=>{field.focused=true;update()});
+  input.addEventListener('blur',()=>{field.focused=false;close()});
+  input.addEventListener('input',()=>{
+    selectedPoints.delete(name);locate.setAttribute('aria-pressed','false');update();
+  });
+  input.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){close();return}
+    if(list.hidden||!field.options.length)return;
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      highlight(e.key==='ArrowDown'?(field.active+1)%field.options.length:field.active<=0?field.options.length-1:field.active-1);
+    }else if(e.key==='Enter'&&field.active>=0){e.preventDefault();choose(field.active)}
+  });
+  locate.setAttribute('aria-pressed','false');
+  locate.addEventListener('click',()=>{
+    if(busy||locating)return;
+    if(!navigator.geolocation){$('route-status').textContent='Геолокация недоступна в этом браузере.';return}
+    close();locating=true;refreshBusy();$('route-status').textContent='Определяем местоположение…';
+    navigator.geolocation.getCurrentPosition(position=>{
+      const lat=position.coords.latitude,lon=position.coords.longitude;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){
+        locating=false;refreshBusy();$('route-status').textContent='Некорректные координаты.';return;
+      }
+      input.value='Моё местоположение';
+      // GPS передаёт точку напрямую Valhalla. Не отправляем личную геопозицию Nominatim.
+      selectedPoints.set(name,{value:input.value,place:{coords:[lat,lon],label:'Моё местоположение',properties:{}}});
+      locate.setAttribute('aria-pressed','true');locating=false;refreshBusy();
+      $('route-status').textContent='Местоположение выбрано.';
+    },error=>{
+      locating=false;refreshBusy();
+      $('route-status').textContent=error.code===1?'Разрешите геолокацию в браузере или введите адрес.':'Не удалось определить местоположение. Введите адрес.';
+    },{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+  });
+}
+createField('from');createField('to');
+async function resolveField(name,query){
+  const chosen=selectedPoints.get(name);
+  if(chosen?.value===query)return chosen.place;
+  return geocode(query);
+}
 async function geocode(query){
   const place=nominatimPlace(await nominatim('search',{q:query,countrycodes:'ru',limit:'5'}));
   if(!place)throw Error('Не найден адрес в России: '+query+'. Уточните город, улицу и номер дома.');
+  rememberAddress(place.label);rememberAddress(query);
   return place;
 }
 async function reverseGeocode(coords){
@@ -96,7 +234,7 @@ function displayRoutes(all,chosen,search){
   $('route-time').textContent=formatTime(chosen.seconds);
   $('route-distance').textContent=formatKm(chosen.meters);
   $('route-delay').textContent='Нет данных';
-  $('route-traffic').textContent='Оценка Valhalla по дорожному графу и базовым скоростям. Онлайн-пробки не подключены, отсутствие заторов не гарантируется.';
+  $('route-traffic').textContent='Время приблизительное, без учёта онлайн-пробок.';
   const root=$('route-alternatives');root.replaceChildren();
   for(const r of all){
     const row=document.createElement('div');row.className='route-option'+(r.id===chosen.id?' selected':'');
@@ -196,8 +334,8 @@ async function sampleAI(point,model){
   function add(tag,content){const el=document.createElement(tag);el.textContent=content;box.append(el)}
   add('h3',point.label+' · '+(geo?.label||point.coords.map(x=>x.toFixed(4)).join(', ')));
   add('p',w?('Погода: '+(labels[0]||'код '+w.weather_code)+' · '+w.temperature_2m+' °C · '+(w.is_day===1?'день':w.is_day===0?'ночь':'освещение неизвестно')+' · '+w.time):'Погода недоступна.');
-  if(probability!=null){add('strong',(probability*100).toFixed(2)+'%');add('p','Условная оценка смертельного исхода при ДТП; часть признаков неизвестна.')}
-  else add('p','Оценка CatBoost недоступна: нет модели или не удалось надёжно сопоставить регион/погоду.');
+  if(probability!=null){add('strong',(probability*100).toFixed(2)+'%');add('p','Смертельный исход при ДТП (условная оценка).')}
+  else add('p','CatBoost: недостаточно данных.');
   if(model)add('p','Не определены: '+(missing.join(', ')||'нет')+'.');
   return box;
 }
@@ -215,18 +353,18 @@ async function showAI(points){
     if(result.status==='fulfilled')$('route-samples').append(result.value);
     else{const p=document.createElement('p');p.textContent='Не удалось проанализировать одну из точек.';$('route-samples').append(p)}
   }
-  $('route-ai-status').textContent=model?'Автоматические данные получены. Неизвестные признаки не подменяются вымышленными значениями.':'Файл российской модели не найден или несовместим. Маршрут и погода доступны без CatBoost.';
+  $('route-ai-status').textContent=model?'Данные получены.':'Файл российской модели не найден. Показана погода.';
 }
 form.addEventListener('submit',async e=>{
-  e.preventDefault();submit.disabled=true;
+  e.preventDefault();if(busy||locating)return;busy=true;refreshBusy();for(const field of fields.values())field.close();
   $('route-results').hidden=true;$('route-ai').hidden=true;$('route-map-card').hidden=true;
   $('route-resolved').textContent='';$('route-status').textContent='Определяем адреса через Nominatim…';
   try{
-    if(!nominatimBase||!valhallaBase)throw Error('Сервисы не настроены. Для локального теста откройте http://localhost:8000/route.html.');
+    if(!nominatimBase||!valhallaBase)throw Error('Сервисы не настроены. Откройте http://localhost:8000/route.html.');
     const from=$('route-from').value.trim(),to=$('route-to').value.trim();
     if(!from||!to)throw Error('Введите оба адреса.');
     // Последовательно: не создаём параллельные запросы к публичному геокодеру.
-    const a=await geocode(from),b=await geocode(to);
+    const a=await resolveField('from',from),b=await resolveField('to',to);
     if(haversine(a.coords,b.coords)<1)throw Error('Начальная и конечная точки совпадают.');
     $('route-resolved').textContent=a.label+' → '+b.label;
     $('route-status').textContent='Valhalla ищет автомобильный маршрут…';
@@ -241,6 +379,6 @@ form.addEventListener('submit',async e=>{
     await showAI(samplePoints(chosen,a,b));
   }catch(err){
     $('route-status').textContent='Не удалось завершить расчёт: '+(err?.message||'Проверьте адреса и доступ к сервисам.');
-  }finally{submit.disabled=false}
+  }finally{busy=false;refreshBusy()}
 });
 })();

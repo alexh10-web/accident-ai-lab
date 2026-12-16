@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {decodeValhallaShape,nominatimPlace,valhallaRequest,parseValhallaRoutes,samplePoints}=require('./docs/route-provider');
+const {decodeValhallaShape,nominatimPlace,addressSuggestions,photonSuggestions,valhallaRequest,parseValhallaRoutes,samplePoints}=require('./docs/route-provider');
 const {bidirectionalDijkstra,buildCandidateGraph}=require('./docs/route-core');
 // Стандартная polyline, точность 6: тестируем положительные и отрицательные приращения.
 function encode(points){
@@ -51,3 +51,8 @@ assert.deepEqual(points[0].coords,a);
 assert.deepEqual(points[2].coords,b);
 assert(points[1].coords[0]<a[0]&&points[1].coords[0]>b[0]);
 console.log('Nominatim/Valhalla provider checks passed.');
+
+assert.deepEqual(addressSuggestions('мос, тв', ['Санкт-Петербург, Тверская улица','Москва, Тверская улица, 7','Москва, Арбат']),['Москва, Тверская улица, 7']);
+assert.deepEqual(addressSuggestions('ё', ['Екатеринбург','Ёлочная улица']),['Екатеринбург','Ёлочная улица']);
+assert.deepEqual(addressSuggestions('п', ['Пермь','Пермь','Пенза'],1),['Пермь']);
+assert.equal(photonSuggestions({features:[{geometry:{type:'Point',coordinates:[37.61,55.75]},properties:{countrycode:'RU',name:'Тверская',city:'Москва'}},{geometry:{type:'Point',coordinates:[13.4,52.5]},properties:{countrycode:'DE',name:'Berlin'}}]}).length,1);

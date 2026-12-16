@@ -40,6 +40,37 @@ function nominatimPlace(data){
   return null;
 }
 
+// Текстовые подсказки: не посылают ни одного запроса к геокодеру.
+const normalizeAddress=value=>String(value??'').toLowerCase().replace(/ё/g,'е').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+function addressSuggestions(query,entries,limit=7){
+  const words=normalizeAddress(query).split(' ').filter(Boolean);
+  if(!words.length)return [];
+  const found=[],seen=new Set();
+  for(const entry of entries){
+    const label=typeof entry==='string'?entry:entry.label;
+    const search=entry.normalized||normalizeAddress(label);
+    if(!search||seen.has(search))continue;
+    const tokens=search.split(' ');
+    if(words.every(w=>tokens.some(token=>token.startsWith(w)))){
+      found.push(label);seen.add(search);
+      if(found.length>=limit)break;
+    }
+  }
+  return found;
+}
+function photonSuggestions(data){
+  const out=[],seen=new Set();
+  for(const f of data?.features||[]){
+    const g=f.properties||{},c=f.geometry?.coordinates;
+    if(String(g.countrycode).toUpperCase()!=='RU'||f.geometry?.type!=='Point'||!Array.isArray(c)||c.length<2||!c.slice(0,2).every(Number.isFinite)||Math.abs(c[0])>180||Math.abs(c[1])>90)continue;
+    const label=[g.name,[g.street,g.housenumber].filter(Boolean).join(' '),g.city,g.state].filter(Boolean);
+    const text=[...new Set(label)].join(', ');
+    if(!text||seen.has(text))continue;
+    seen.add(text);out.push({label:text,place:{label:text,coords:[c[1],c[0]],properties:{...g,countrycode:'RU'}}});
+  }
+  return out.slice(0,7);
+}
+
 function valhallaRequest(a,b){
   return {
     locations:[{lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}],
@@ -101,4 +132,4 @@ function samplePoints(route,a,b){
   }
   points.push({label:'Конец',coords:b.coords,geo:b});return points;
 }
-if(typeof module!=='undefined')module.exports={decodeValhallaShape,nominatimPlace,valhallaRequest,parseValhallaRoutes,haversine,samplePoints};
+if(typeof module!=='undefined')module.exports={decodeValhallaShape,nominatimPlace,normalizeAddress,addressSuggestions,photonSuggestions,valhallaRequest,parseValhallaRoutes,haversine,samplePoints};
