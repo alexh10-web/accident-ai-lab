@@ -1,6 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
-const {decodeValhallaShape,photonPlace,valhallaRequest,parseValhallaRoutes,samplePoints}=require('./docs/route-provider');
+const {decodeValhallaShape,nominatimPlace,valhallaRequest,parseValhallaRoutes,samplePoints}=require('./docs/route-provider');
 const {bidirectionalDijkstra,buildCandidateGraph}=require('./docs/route-core');
 // Стандартная polyline, точность 6: тестируем положительные и отрицательные приращения.
 function encode(points){
@@ -21,9 +21,13 @@ assert.deepEqual(decodeValhallaShape(shape),[a,middle,b]);
 assert.throws(()=>decodeValhallaShape(shape.slice(0,-1)));
 assert.throws(()=>decodeValhallaShape(''));
 assert.throws(()=>decodeValhallaShape(encode([[91,10],[91,11]])));
-const place=(coords,countrycode)=>({geometry:{type:'Point',coordinates:coords.slice().reverse()},properties:{city:'Москва',countrycode,state:'Москва',name:'Тест'}});
-assert.deepEqual(photonPlace({features:[place([52,13],'DE'),place(a,'RU')]}).coords,a);
-assert.equal(photonPlace({features:[place(a,'DE')]}),null);
+const place=(coords,countrycode)=>({lat:String(coords[0]),lon:String(coords[1]),address:{city:'Москва',country_code:countrycode,state:'Москва'},display_name:'Тест'});
+assert.deepEqual(nominatimPlace([place([52,13],'de'),place(a,'ru')]).coords,a);
+assert.equal(nominatimPlace([place(a,'de')]),null);
+assert.equal(nominatimPlace({error:'not found'}),null);
+assert.equal(nominatimPlace({...place(a,'ru'),lat:''}),null);
+assert.equal(nominatimPlace(place(a,'ru')).properties.countrycode,'RU');
+assert.equal(nominatimPlace(place(a,'ru')).properties.state,'Москва');
 const request=valhallaRequest(a,b);
 assert.equal(request.costing,'auto');
 assert.deepEqual(request.locations,[{lat:a[0],lon:a[1]},{lat:b[0],lon:b[1]}]);
@@ -46,4 +50,4 @@ assert.equal(points.length,3);
 assert.deepEqual(points[0].coords,a);
 assert.deepEqual(points[2].coords,b);
 assert(points[1].coords[0]<a[0]&&points[1].coords[0]>b[0]);
-console.log('Photon/Valhalla provider checks passed.');
+console.log('Nominatim/Valhalla provider checks passed.');

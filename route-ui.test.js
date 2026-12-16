@@ -26,8 +26,8 @@ function encode(points){
  return s;
 }
 const trip=(time,length)=>({status:0,units:'kilometers',summary:{time,length},legs:[{shape:encode([a,middle,b]),maneuvers:[{time:time/2,instruction:'Поверните направо'},{time:time/2,instruction:'Прибыли'}]}]});
-const place=(coords,name)=>({geometry:{type:'Point',coordinates:coords.slice().reverse()},properties:{countrycode:'RU',country:'Россия',city:'Москва',state:'Москва',name}});
-const calls={photon:0,valhalla:0,weather:0};
+const place=(coords,name)=>({lat:String(coords[0]),lon:String(coords[1]),address:{country_code:'ru',country:'Россия',city:'Москва',state:'Москва'},display_name:name});
+const calls={nominatim:0,valhalla:0,weather:0};
 let fail=false,hasModel=true,lines=0;
 const model={format:1,target:'fatal',width:10,numeric_start:3,categories:{region:{Москва:0},weather:{Снег:1},light:{'Светлое время суток':2}},medians:[0,0,0,0,0,0,0],trees:[],scale:1,bias:-1,calibration:[1,0]};
 const map={attributionControl:{setPrefix(){}},invalidateSize(){},fitBounds(){}};
@@ -41,11 +41,15 @@ const context=vm.createContext({
  fetch:async(url,options)=>{
    if(String(url).includes('russia-model.json'))return hasModel?response(model):{ok:false};
    const u=new URL(url);
-   if(u.hostname==='photon.komoot.io'){
-     calls.photon++;
+   if(u.hostname==='nominatim.openstreetmap.org'){
+     calls.nominatim++;
      if(fail)return {ok:false,status:429};
      const q=u.searchParams.get('q');
-     return response({features:[u.pathname==='/reverse'?place(middle,'Середина'):q.startsWith('Москва, А')?place(a,'Пункт A'):place(b,'Пункт B')]});
+     assert.equal(u.searchParams.get('addressdetails'),'1');
+     assert.equal(u.searchParams.get('format'),'jsonv2');
+     if(u.pathname==='/reverse')return response(place(middle,'Середина'));
+     assert.equal(u.pathname,'/search');assert.equal(u.searchParams.get('countrycodes'),'ru');
+     return response([q.startsWith('Москва, А')?place(a,'Пункт A'):place(b,'Пункт B')]);
    }
    if(u.hostname==='valhalla1.openstreetmap.de'){
      calls.valhalla++;
@@ -64,7 +68,7 @@ context.window=context;
 for(const file of ['route-config.js','route-core.js','route-provider.js','russia.js','route.js'])vm.runInContext(fs.readFileSync('docs/'+file,'utf8'),context,{filename:file});
 (async()=>{
  $('route-from').value='Москва, А';$('route-to').value='Москва, Б';
- assert.equal(calls.photon,0);
+ assert.equal(calls.nominatim,0);
  const submit=()=>$('route-form').submit({preventDefault(){}});
  await submit();
  assert.equal($('route-time').textContent,'16 мин');
@@ -73,10 +77,10 @@ for(const file of ['route-config.js','route-core.js','route-provider.js','russia
  assert.equal($('route-map-card').hidden,false);assert.equal(lines,2);
  assert.equal($('route-samples').children.length,3);
  assert($('route-samples').children.every(e=>e.children.some(c=>c.textContent==='26.89%')));
- assert.deepEqual(calls,{photon:3,valhalla:1,weather:3});
+ assert.deepEqual(calls,{nominatim:3,valhalla:1,weather:3});
  hasModel=false;
  await submit();
- assert.deepEqual(calls,{photon:3,valhalla:1,weather:6});
+ assert.deepEqual(calls,{nominatim:3,valhalla:1,weather:6});
  assert.match($('route-ai-status').textContent,/Файл российской модели не найден/);
  assert.equal($('route-results').hidden,false);
  fail=true;$('route-from').value='Новый адрес';await submit();

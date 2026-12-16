@@ -1,4 +1,4 @@
-/* Адаптеры открытых сервисов Photon / Valhalla. Без ключей и секретов. */
+/* Адаптеры открытых сервисов Nominatim / Valhalla. Без ключей и секретов. */
 'use strict';
 
 // Valhalla отдаёт encoded polyline с точностью 6 десятичных знаков.
@@ -24,16 +24,18 @@ function decodeValhallaShape(shape) {
   return points;
 }
 
-function photonPlace(data){
-  const features=Array.isArray(data?.features)?data.features:[];
-  for(const f of features){
-    const c=f?.geometry?.coordinates,p=f?.properties;
-    if(f?.geometry?.type!=='Point'||!Array.isArray(c)||c.length<2||!p||
-       !c.slice(0,2).every(Number.isFinite)||Math.abs(c[0])>180||Math.abs(c[1])>90||
-       String(p.countrycode).toUpperCase()!=='RU')continue;
-    const street=[p.street,p.housenumber].filter(Boolean).join(', ');
-    const label=[p.name,street,p.district,p.city,p.county,p.state,p.country].filter(Boolean);
-    return {coords:[c[1],c[0]],properties:p,label:[...new Set(label)].join(', ')||[c[1],c[0]].join(', ')};
+function nominatimPlace(data){
+  const places=Array.isArray(data)?data:[data];
+  for(const p of places){
+    const a=p?.address;
+    if(!a||String(a.country_code).toLowerCase()!=='ru'||
+       p.lat==null||p.lon==null||String(p.lat).trim()===''||String(p.lon).trim()==='')continue;
+    const lat=Number(p.lat),lon=Number(p.lon);
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)continue;
+    const properties={...a,countrycode:'RU',state:a.state||a.region||a.city,
+      city:a.city||a.town||a.village||a.municipality,
+      county:a.county||a.state_district,district:a.city_district||a.district||a.suburb};
+    return {coords:[lat,lon],properties,label:p.display_name||[lat,lon].join(', ')};
   }
   return null;
 }
@@ -99,4 +101,4 @@ function samplePoints(route,a,b){
   }
   points.push({label:'Конец',coords:b.coords,geo:b});return points;
 }
-if(typeof module!=='undefined')module.exports={decodeValhallaShape,photonPlace,valhallaRequest,parseValhallaRoutes,haversine,samplePoints};
+if(typeof module!=='undefined')module.exports={decodeValhallaShape,nominatimPlace,valhallaRequest,parseValhallaRoutes,haversine,samplePoints};

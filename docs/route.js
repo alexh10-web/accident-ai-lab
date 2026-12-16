@@ -1,16 +1,16 @@
-/* Smart Route: Photon, Valhalla, двунаправленный поиск, автоматические признаки CatBoost. */
+/* Smart Route: Nominatim, Valhalla, двунаправленный поиск, автоматические признаки CatBoost. */
 (()=>{'use strict';
 const $=id=>document.getElementById(id);
 const form=$('route-form'),submit=$('route-submit');
 const config=window.ACCIDENT_ROUTE_CONFIG||{};
 const local=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
-const photonBase=config.photonBase||(local?'https://photon.komoot.io':'');
+const nominatimBase=config.nominatimBase||(local?'https://nominatim.openstreetmap.org':'');
 const valhallaBase=config.valhallaBase||(local?'https://valhalla1.openstreetmap.de':'');
 const tileUrl=config.tileUrl||(local?'https://tile.openstreetmap.org/{z}/{x}/{y}.png':'');
 let map,routeLayer;
 $('route-services').textContent=local
-  ? 'Локальный тест: Photon + Valhalla + OpenStreetMap. Без ключей; только редкие ручные запросы к общим демо-серверам.'
-  : photonBase&&valhallaBase?'Подключены настроенные владельцем сервисы Photon и Valhalla.':'Для публичной версии владелец должен настроить разрешённые сервисы в route-config.js. Бесплатные демо-серверы включены только на localhost.';
+  ? 'Локальный тест: Nominatim + Valhalla + OpenStreetMap. Без ключей; только редкие ручные запросы к общим демо-серверам.'
+  : nominatimBase&&valhallaBase?'Подключены настроенные владельцем сервисы Nominatim и Valhalla.':'Для публичной версии владелец должен настроить разрешённые сервисы в route-config.js. Бесплатные демо-серверы включены только на localhost.';
 try{
   const theme=localStorage.getItem('accident-ai-appearance');
   const accent=localStorage.getItem('accident-ai-accent');
@@ -19,7 +19,7 @@ try{
 }catch{}
 // Кэш только в памяти вкладки, без хранения истории адресов на устройстве.
 const memo=new Map();
-let lastPhoton=0,lastValhalla=0;
+let lastNominatim=0,lastValhalla=0;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 async function fetchJSON(url,options={},service='Сервис'){
   let response;
@@ -31,25 +31,25 @@ async function fetchJSON(url,options={},service='Сервис'){
 function endpoint(base,path){
   return new URL(base.replace(/\/+$/,'')+'/'+path,location.href);
 }
-async function photon(path,params){
-  const url=endpoint(photonBase,path);
-  url.search=new URLSearchParams({...params,lang:'ru'});
+async function nominatim(path,params){
+  const url=endpoint(nominatimBase,path);
+  url.search=new URLSearchParams({...params,format:'jsonv2',addressdetails:'1','accept-language':'ru'});
   const key=url.href,hit=memo.get(key);
   if(hit&&Date.now()-hit.time<3600000)return hit.data;
-  await pause(Math.max(0,1200-(Date.now()-lastPhoton)));
-  lastPhoton=Date.now();
-  const data=await fetchJSON(url,{},'Photon');
+  await pause(Math.max(0,1200-(Date.now()-lastNominatim)));
+  lastNominatim=Date.now();
+  const data=await fetchJSON(url,{referrerPolicy:'origin'},'Nominatim');
   if(memo.size>=60)memo.delete(memo.keys().next().value);
   memo.set(key,{time:Date.now(),data});
   return data;
 }
 async function geocode(query){
-  const place=photonPlace(await photon('api',{q:query+', Россия',limit:'5'}));
+  const place=nominatimPlace(await nominatim('search',{q:query,countrycodes:'ru',limit:'5'}));
   if(!place)throw Error('Не найден адрес в России: '+query+'. Уточните город, улицу и номер дома.');
   return place;
 }
 async function reverseGeocode(coords){
-  return photonPlace(await photon('reverse',{lat:String(coords[0]),lon:String(coords[1]),limit:'1'}));
+  return nominatimPlace(await nominatim('reverse',{lat:String(coords[0]),lon:String(coords[1])}));
 }
 async function getRoutes(a,b){
   const url=endpoint(valhallaBase,'route');
@@ -220,9 +220,9 @@ async function showAI(points){
 form.addEventListener('submit',async e=>{
   e.preventDefault();submit.disabled=true;
   $('route-results').hidden=true;$('route-ai').hidden=true;$('route-map-card').hidden=true;
-  $('route-resolved').textContent='';$('route-status').textContent='Определяем адреса через Photon…';
+  $('route-resolved').textContent='';$('route-status').textContent='Определяем адреса через Nominatim…';
   try{
-    if(!photonBase||!valhallaBase)throw Error('Сервисы не настроены. Для локального теста откройте http://localhost:8000/route.html.');
+    if(!nominatimBase||!valhallaBase)throw Error('Сервисы не настроены. Для локального теста откройте http://localhost:8000/route.html.');
     const from=$('route-from').value.trim(),to=$('route-to').value.trim();
     if(!from||!to)throw Error('Введите оба адреса.');
     // Последовательно: не создаём параллельные запросы к публичному геокодеру.
