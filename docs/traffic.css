@@ -123,3 +123,53 @@
 .lab-page .rotation-controls{flex-shrink:0}
 @media(max-width:400px){.lab-page .rotation-controls{gap:3px}.lab-page .rotation-controls button{min-width:32px;padding:7px 8px}#traffic-label{font-size:10px}}
 @media(prefers-reduced-motion:reduce){.traffic-lightbar i,.person-leg,.person-arm{animation:none!important}}
+
+
+/* Neighbourhood café: four upright walls, a flat roof and a readable fascia.
+   The 102 × 70 footprint sits outside both carriageways and their sidewalks. */
+.scene-cafe{
+  --cafe-width:102px;--cafe-depth:70px;--cafe-height:56px;
+  position:absolute;display:none;left:16px;top:20px;
+  width:var(--cafe-width);height:var(--cafe-depth);
+  transform-style:preserve-3d;pointer-events:none;
+}
+.scene.has_amenity .scene-cafe{display:block}
+.cafe-footprint{position:absolute;inset:0;background:#c9c1b2;box-shadow:4px 5px 6px #24372d42;transform:translateZ(.2px)}
+.cafe-wall{position:absolute;background:linear-gradient(90deg,#ccc5b7,#e9e3d8);border:1px solid #83897b45;transform-style:preserve-3d;backface-visibility:hidden}
+.cafe-front,.cafe-wall-back{left:0;width:100%;height:var(--cafe-height)}
+.cafe-front{bottom:-28px;transform:translateZ(28px) rotateX(-90deg);background:#dcd8cb;border-bottom:4px solid #7d8277}
+.cafe-wall-back{top:-28px;transform:translateZ(28px) rotateX(90deg);background:repeating-linear-gradient(90deg,#c8c2b5 0 24px,#b6b3a5 24px 25px)}
+.cafe-wall-left,.cafe-wall-right{top:0;width:var(--cafe-height);height:100%;background:repeating-linear-gradient(0deg,#c6c1b2 0 22px,#a9aa9a 22px 23px)}
+.cafe-wall-left{left:-28px;transform:translateZ(28px) rotateY(-90deg)}
+.cafe-wall-right{right:-28px;transform:translateZ(28px) rotateY(90deg)}
+.cafe-sign{
+  position:absolute;top:4px;left:3px;right:3px;height:20px;
+  display:flex;align-items:center;justify-content:center;
+  background:#263c36;color:#fff4dc;border:1px solid #7c9180;
+  border-radius:2px;font:700 13px/1 system-ui,-apple-system,sans-serif;
+  letter-spacing:-.3px;white-space:nowrap;box-shadow:0 2px 2px #172a2430;
+  transform:translateZ(.6px);
+}
+.cafe-storefront{position:absolute;left:6px;right:6px;bottom:0;height:26px;display:grid;grid-template-columns:1fr 19px 1fr;gap:3px}
+.cafe-window,.cafe-door{position:relative;display:block;border:2px solid #566861;background:linear-gradient(135deg,#9eb7ba 0 32%,#d1e0df 33% 40%,#597e85 42% 100%);box-shadow:inset 0 0 0 1px #e4e6d54d}
+.cafe-window:after{content:'';position:absolute;top:0;bottom:0;left:48%;border-left:1px solid #566861}
+.cafe-door{background:linear-gradient(130deg,#405c60,#739494);border-bottom:0}
+.cafe-door:after{content:'';position:absolute;right:2px;top:12px;width:2px;height:7px;border-radius:1px;background:#d8b76c}
+.cafe-roof{position:absolute;inset:-3px;background:linear-gradient(125deg,#64716a,#435b53);border:3px solid #939d91;transform:translateZ(56px);box-shadow:0 2px 0 #344b42;transform-style:preserve-3d}
+.cafe-skylight{position:absolute;left:19px;top:16px;width:38px;height:21px;border:3px solid #aeb9ad;background:repeating-linear-gradient(90deg,#7592a0 0 10px,#afc3c6 10px 12px);box-shadow:0 2px 1px #23382f66;transform:translateZ(1px)}
+.cafe-roof-vent{position:absolute;right:11px;top:10px;width:13px;height:16px;background:repeating-linear-gradient(0deg,#b3bdb3 0 2px,#596960 2px 4px);border:2px solid #89978d;transform:translateZ(3px)}
+.cafe-awning{position:absolute;left:1px;right:1px;top:100%;height:12px;background:repeating-linear-gradient(90deg,#385e50 0 12px,#f3e8cd 12px 24px);transform:translateZ(29px) rotateX(-12deg);transform-origin:top;border-bottom:2px solid #a5a58b}
+.cafe-step{position:absolute;width:24px;height:5px;left:39px;top:100%;background:#a7a69b;transform:translateZ(1.5px)}
+.cafe-patio{position:absolute;left:0;right:0;top:100%;height:30px;background:repeating-linear-gradient(90deg,#d9d4c7 0 13px,#b6b6a8 13px 14px);border:1px solid #acb3a4;transform:translateZ(.4px);transform-style:preserve-3d}
+.cafe-path{position:absolute;left:100%;top:calc(100% + 15px);width:12px;height:12px;background:#c8c8bc;transform:translateZ(.5px)}
+.cafe-table{position:absolute;top:13px;width:13px;height:13px;border-radius:50%;background:#ae8760;border:1px solid #ece1c7;box-shadow:0 2px 0 #806849,2px 3px 4px #0003;transform:translateZ(8px)}
+.cafe-table.table-a{left:12px}.cafe-table.table-b{right:12px}
+.cafe-planter{position:absolute;width:8px;height:8px;top:22px;border-radius:2px;background:#746e59;border:1px solid #aaa290;transform:translateZ(3px);transform-style:preserve-3d}
+.cafe-planter:after{content:'';position:absolute;inset:-1px;border-radius:50%;background:radial-gradient(circle at 30% 25%,#a7c58a,#426c46);transform:translateZ(5px)}
+.cafe-planter.planter-a{left:3px}.cafe-planter.planter-b{right:3px}
+.scene.night .cafe-sign{color:#fff3ca;border-color:#a9bc9c;box-shadow:0 0 6px #dce5a875}
+.scene.night .cafe-window,.scene.night .cafe-door{background:linear-gradient(135deg,#f8e6ab,#d8b16a);box-shadow:0 0 6px #f7d68c75}
+.scene.snow .cafe-roof{background:#e5ebe8;border-color:#d4ded7}
+.scene.snow .cafe-patio{background:#dce1dc}
+.scene.snow .cafe-awning{border-top:3px solid #e8efeb}
+.scene.wet .cafe-patio{background:#a9afa7}

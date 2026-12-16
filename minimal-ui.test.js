@@ -10,10 +10,13 @@ for(const id of ['scene','scene-world','scene-left','scene-right','scene-label',
 assert(html.indexOf('class="lab-workspace"')<html.indexOf('id="scene"'));
 assert(html.includes('minimal-lab.css?v=2'));
 assert(fs.readFileSync('docs/sw.js','utf8').includes('./minimal-lab.css?v=2'));
-for(const asset of ['traffic.css?v=1','traffic.js?v=1','traffic-scene.js?v=1']){
+for(const asset of ['traffic.css?v=2','traffic.js?v=1','traffic-scene.js?v=1']){
  assert(html.includes(asset));
  assert(fs.readFileSync('docs/sw.js','utf8').includes('./'+asset));
 }
+assert(html.includes('class="scene-cafe"'));
+assert(html.includes('class="cafe-sign">10Б IT класс</span>'));
+assert(fs.readFileSync('docs/traffic.css','utf8').includes('.scene.has_amenity .scene-cafe{display:block}'));
 const elements=new Map(),storage=new Map([['accident-ai-appearance','minimal'],['lab-custom','true']]);
 class Node {
  constructor(id='',className=''){
@@ -80,9 +83,10 @@ for(const file of ['renderer.js','lab.js','russia.js'])vm.runInContext(fs.readFi
  assert.equal($('temp_cout').textContent,'-5 °C');
  $('has_junction').checked=true;await $('has_junction').fire('change');
  assert($('scene').classList.contains('has_junction'));
+ $('has_amenity').checked=true;await $('has_amenity').fire('change');assert($('scene').classList.contains('has_amenity'));
  await $('scene-right').fire('click');assert.equal($('scene-world').style['--angle'],'-3deg');
  await $('calculate').fire('click');assert.equal($('score').textContent,'34.5%');assert.equal(lastPrediction.has_junction,true);assert.equal(lastPrediction.temp_c,-5);
- await $('reset').fire('click');assert.equal($('score').textContent,'—');assert(!$('scene').classList.contains('has_junction'));assert.equal(traffic.children.length,4);
+ await $('reset').fire('click');assert.equal($('score').textContent,'—');assert(!$('scene').classList.contains('has_junction'));assert(!$('scene').classList.contains('has_amenity'));assert.equal(traffic.children.length,4);
  await $('theme').fire('click');assert(body.classList.contains('dark'));
  for(let i=0;i<5;i++)await $('appearance-trigger').fire('click');
  assert($('appearance-dialog').open);
