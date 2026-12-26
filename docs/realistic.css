@@ -5,9 +5,16 @@
 .scene.realistic-view .scene-weather{visibility:hidden}
 .scene.realistic-view{background:radial-gradient(ellipse at 48% 26%,#ecf2ee,#c7d7d0 75%,#b4c7be)}
 .scene.realistic-view.night{background:radial-gradient(ellipse at 48% 26%,#34505b,#142b35 78%,#14232d)}
-.scene .realistic-cafe-sign{display:none;position:absolute;z-index:2;pointer-events:none;transform:translate(-50%,-50%);white-space:nowrap;line-height:1;font-weight:800;letter-spacing:.01em;color:#eaece4;text-shadow:0 1px 2px #122321}
-.scene.realistic-view .realistic-cafe-sign:not([hidden]){display:block}
 .lab-section-head .lab-tools{align-items:center;justify-content:flex-end;gap:7px;flex-wrap:wrap}
 .scene-render-select{color:inherit;background:var(--card);border:1px solid var(--line);border-radius:11px;padding:8px 9px;font:inherit;font-size:12px;max-width:155px;cursor:pointer}
 .scene-render-select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
 @media(max-width:480px){.scene-render-select{font-size:11px;padding:7px 5px;max-width:126px}.lab-section-head .lab-tools{gap:4px}}
+/* Miniature city lens: sharp central area, optical softness at the edges. */
+.scene .realistic-focus{display:none;position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit}
+.scene.realistic-view .realistic-focus:not([hidden]){
+ display:block;
+ -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
+ -webkit-mask-image:radial-gradient(ellipse 66% 56% at 50% 50%,transparent 42%,#000 100%);
+ mask-image:radial-gradient(ellipse 66% 56% at 50% 50%,transparent 42%,#000 100%);
+ background:radial-gradient(ellipse at center,transparent 58%,rgba(17,32,31,.10));
+}

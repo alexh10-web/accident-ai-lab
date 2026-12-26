@@ -66,7 +66,7 @@
   class TrafficWorld {
     constructor(conditions={},rng=Math.random){
       this.rng=rng;this.conditions={...BASE_CONDITIONS,...conditions};this.nextId=1;this.bag=[];this.completed=0;
-      this.pedestrianCycles=0;this.yieldEvents=0;this.reset();
+      this.pedestrianCycles=0;this.yieldEvents=0;this.viewMargin=0;this.reset();
     }
     random(min,max){return min+(max-min)*this.rng()}
     nextType(){
@@ -89,6 +89,20 @@
       if(this.conditions.has_junction)this.cars.push(this.makeCar('east',75,'van'),this.makeCar('west',70,'bus'));
       for(const lane of this.lanes)this.spawnTimers[lane]=this.random(1.3,3.8);
       this.profile=trafficProfile(this.conditions);
+      if(this.viewMargin>0)this.seedOuterRoads();
+    }
+    seedOuterRoads(){
+      for(const lane of this.lanes)for(const s of [-this.viewMargin+65,-this.viewMargin+210,-95,SIZE+95,SIZE+255]){
+        if(!this.cars.some(c=>c.lane===lane&&Math.abs(c.s-s)<95)){
+          const c=this.makeCar(lane,s);c.v=c.desired*this.profile.speed;this.cars.push(c);
+        }
+      }
+    }
+    setViewMargin(margin){
+      margin=Math.max(0,Number(margin)||0);
+      if(margin===this.viewMargin)return;
+      this.viewMargin=margin;
+      if(margin>0)this.seedOuterRoads();else this.cars=this.cars.filter(c=>c.s>=-c.length/2&&c.s<=SIZE+c.length/2);
     }
     setConditions(next){
       const prev=this.conditions;
@@ -156,8 +170,8 @@
         this.spawnTimers[lane]-=dt;if(this.spawnTimers[lane]>0)continue;
         // Front may enter only once a whole largest vehicle and its gap can fit.
         const first=this.cars.filter(c=>c.lane===lane).sort((a,b)=>a.s-b.s)[0];
-        if(this.cars.length>=22||first&&first.s-first.length/2<75+this.profile.gap){this.spawnTimers[lane]=.7;continue}
-        const car=this.makeCar(lane,0);car.s=car.length/2+1;car.v=car.desired*this.profile.speed*.75;this.cars.push(car);
+        if(this.cars.length>=(this.viewMargin?64:22)||first&&first.s-first.length/2<75+this.profile.gap-this.viewMargin){this.spawnTimers[lane]=.7;continue}
+        const car=this.makeCar(lane,0);car.s=car.length/2+1-this.viewMargin;car.v=car.desired*this.profile.speed*.75;this.cars.push(car);
         this.spawnTimers[lane]=this.profile.spawnInterval*this.random(.85,1.45)*(LANES[lane].axis==='horizontal'?1.15:1);
       }
     }
@@ -205,7 +219,7 @@
         }
       }
       // Remove only after the rear has reached the edge; render fades the last few units.
-      this.cars=this.cars.filter(c=>{if(c.s>SIZE+c.length/2){this.completed++;return false}return true});
+      this.cars=this.cars.filter(c=>{if(c.s>SIZE+this.viewMargin+c.length/2){this.completed++;return false}return true});
       this.spawn(dt);
     }
     light(){

@@ -1,5 +1,5 @@
-const CACHE='accident-ai-lab-web-v28';
-const FILES=['./','./index.html','./style.css?v=28','./renderer.js?v=28','./lab.js?v=28','./lab.css?v=28','./minimal-lab.css?v=28','./traffic.css?v=28','./spring-buttons.css?v=28','./refined.css?v=28','./realistic.css?v=28','./spring-buttons.js?v=28','./traffic.js?v=28','./crash.js?v=28','./realistic-scene.js?v=28','./traffic-scene.js?v=28','./weather.js?v=28','./model.js','./model.json','./manifest.webmanifest','./axi.png'];
+const CACHE='accident-ai-lab-web-v29';
+const FILES=['./','./index.html','./style.css?v=29','./renderer.js?v=29','./lab.js?v=29','./lab.css?v=29','./minimal-lab.css?v=29','./traffic.css?v=29','./spring-buttons.css?v=29','./refined.css?v=29','./realistic.css?v=29','./spring-buttons.js?v=29','./traffic.js?v=29','./crash.js?v=29','./realistic-scene.js?v=29','./traffic-scene.js?v=29','./weather.js?v=29','./model.js','./model.json','./manifest.webmanifest','./axi.png'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE&&(k.startsWith('accident-ai-lab-web-')||k==='accident-web-v12')).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{

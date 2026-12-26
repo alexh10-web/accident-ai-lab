@@ -21,6 +21,7 @@
   function applySceneStyle(value,save=false){
     const active=!!realistic&&value==='realistic'&&realistic.setActive(true);
     if(!active)realistic?.setActive(false);
+    world.setViewMargin(active?580:0);
     if(sceneStyle){
       sceneStyle.value=active?'realistic':'classic';
       if(!realistic)sceneStyle.options[0].disabled=true;
@@ -69,8 +70,9 @@
     for(const [id,el] of map)if(!ids.has(id)){el.remove();map.delete(id)}
   }
   function render(){
-    for(const car of world.cars)vehicle(car);
-    prune(vehicles,new Set(world.cars.map(c=>c.id)));
+    const central=world.cars.filter(c=>c.s>=-c.length/2&&c.s<=api.SIZE+c.length/2);
+    if(!realistic?.active)for(const car of central)vehicle(car);
+    prune(vehicles,new Set(realistic?.active?[]:central.map(c=>c.id)));
     const persons=world.pedestrianPoints();for(const p of persons)pedestrian(p);
     prune(people,new Set(persons.map(p=>p.id)));
     scene.dataset.trafficLight=world.light();
@@ -161,7 +163,8 @@
       return;
     }
     if(paused)return;
-    world.step(Math.min(dt,.05));
+    const pace=realistic?.active?2.1:1;
+    let elapsed=Math.min(dt,.05)*pace;while(elapsed>0){const step=Math.min(elapsed,.05);world.step(step);elapsed-=step;}
     if(t-lastPaint>=16){render();lastPaint=t}
   }
   const redraw=()=>demo?renderDemo():render();

@@ -161,24 +161,48 @@
     }
     return out;
   }
+  // The letters are real planar geometry, attached to the facade (not a billboard).
+  const GLYPHS={
+    '1':['010','110','010','010','010','010','111'],
+    '0':['01110','11011','10001','10001','10001','11011','01110'],
+    'Б':['11111','10000','10000','11110','10001','10001','11110'],
+    'I':['111','010','010','010','010','010','111'],
+    'T':['11111','00100','00100','00100','00100','00100','00100'],
+    'к':['00000','00000','10010','10100','11000','10100','10010'],
+    'л':['00000','00000','00110','01010','01010','01010','10010'],
+    'а':['00000','00000','01110','00001','01111','10001','01111'],
+    'с':['00000','00000','01111','10000','10000','10000','01111'],
+    ' ':['00','00','00','00','00','00','00']
+  };
+  function facadeText(g,text,x,y,z){
+    const glyphs=[...text].map(ch=>GLYPHS[ch]||GLYPHS[' ']),unit=1.16;
+    const total=glyphs.reduce((n,a)=>n+a[0].length+1,0)-1;
+    let left=x-total*unit/2;
+    for(const rows of glyphs){
+      rows.forEach((row,j)=>[...row].forEach((on,i)=>{
+        if(on==='1')g.box(left+(i+.5)*unit,y+(3-j)*unit,z,unit*.99,unit*.99,.28,color('#f2f1e7'),M.emissive);
+      }));
+      left+=(rows[0].length+1)*unit;
+    }
+  }
+  const WORLD_EDGE=1450, ROAD_SPAN=WORLD_EDGE*2;
   function buildEnvironment(c){
     const g=new Mesh(),grass=c.temp_c<=0&&c.precip_mm>0?color('#d5dedb'):C.grass,road=c.precip_mm>0?mix(C.asphalt,color('#344148'),.30):C.asphalt;
-    g.box(0,-14,0,426,18,426,color('#727d73'),M.matte);
-    g.box(0,-3.3,0,420,6.6,420,grass,M.grass);
-    g.flat(0,0,132,420,.10,road,M.road);
-    if(c.has_junction)g.flat(0,0,420,132,.12,road,M.road);
-    const sidewalk=(x,z,w,l)=>{g.box(x,1.05,z,w,1.9,l,C.concrete,M.matte);for(let t=-l/2+12;t<l/2;t+=14)g.flat(x,z+t,w,.26,2.04,color('#888e88'));for(let t=-w/2+10;t<w/2;t+=14)g.flat(x+t,z,.26,l,2.05,color('#888e88'));};
+    g.flat(0,0,ROAD_SPAN,ROAD_SPAN,0,grass,M.grass);
+    g.flat(0,0,132,ROAD_SPAN,.10,road,M.road);
+    if(c.has_junction){g.flat(-WORLD_EDGE/2-33,0,WORLD_EDGE-66,132,.12,road,M.road);g.flat(WORLD_EDGE/2+33,0,WORLD_EDGE-66,132,.12,road,M.road);}
+    const sidewalk=(x,z,w,l)=>{g.box(x,1.05,z,w,1.9,l,C.concrete,M.matte);for(let t=-l/2+12;t<l/2;t+=18)g.flat(x,z+t,w,.26,2.04,color('#888e88'));for(let t=-w/2+10;t<w/2;t+=18)g.flat(x+t,z,.26,l,2.05,color('#888e88'));};
     for(const s of [-1,1]){
-      if(c.has_junction)for(const t of [-1,1]){sidewalk(s*75,t*143,17,134);sidewalk(t*143,s*75,134,17)}
-      else sidewalk(s*75,0,17,420);
+      if(c.has_junction)for(const t of [-1,1]){sidewalk(s*75,t*(WORLD_EDGE+76)/2,17,WORLD_EDGE-76);sidewalk(t*(WORLD_EDGE+76)/2,s*75,WORLD_EDGE-76,17)}
+      else sidewalk(s*75,0,17,ROAD_SPAN);
       const curb=(x,z,w,l)=>g.box(x,.80,z,w,1.4,l,C.curb,M.matte);
-      if(c.has_junction)for(const t of [-1,1]){curb(s*67,t*142,3,136);curb(t*142,s*67,136,3)}
-      else curb(s*67,0,3,420);
+      if(c.has_junction)for(const t of [-1,1]){curb(s*67,t*(WORLD_EDGE+74)/2,3,WORLD_EDGE-74);curb(t*(WORLD_EDGE+74)/2,s*67,WORLD_EDGE-74,3)}
+      else curb(s*67,0,3,ROAD_SPAN);
     }
-    for(let z=-194;z<200;z+=26){if(!c.has_junction||Math.abs(z)>78)g.flat(0,z,2.4,14,.21,C.white);if(c.has_junction&&Math.abs(z)>78)g.flat(z,0,14,2.4,.22,C.white)}
+    for(let z=-WORLD_EDGE+8;z<WORLD_EDGE;z+=26){if(!c.has_junction||Math.abs(z)>78)g.flat(0,z,2.4,14,.21,C.white);if(c.has_junction&&Math.abs(z)>78)g.flat(z,0,14,2.4,.22,C.white)}
     for(const s of [-1,1]){
-      if(c.has_junction)for(const t of [-1,1]){g.flat(s*61,t*145,1.35,126,.23,C.white);g.flat(t*145,s*61,126,1.35,.24,C.white)}
-      else g.flat(s*61,0,1.35,414,.23,C.white);
+      if(c.has_junction)for(const t of [-1,1]){g.flat(s*61,t*(WORLD_EDGE+82)/2,1.35,WORLD_EDGE-82,.23,C.white);g.flat(t*(WORLD_EDGE+82)/2,s*61,WORLD_EDGE-82,1.35,.24,C.white)}
+      else g.flat(s*61,0,1.35,ROAD_SPAN,.23,C.white);
     }
     if(c.has_crossing){
       const zebra=(z,turn=false)=>{for(let k=-55;k<=55;k+=11)if(turn)g.flat(z,k,20,6,.29,C.white);else g.flat(k,z,6,20,.29,C.white)};
@@ -193,13 +217,27 @@
     }
     const trees=c.has_junction?[[-174,154],[166,-157],[166,160],[-169,-171]]:[[-161,-151],[153,-145],[-167,151],[155,148],[151,16]];
     trees.forEach(([x,z],i)=>{if(!c.has_amenity||x>0||z>0)tree(x,z,i+.3)});
+    for(const side of [-1,1])for(let n=0;n<4;n++){
+      const d=285+n*179;
+      tree(side*112,d,1+n);tree(side*112,-d,2+n);
+      if(c.has_junction){tree(d,side*114,3+n);tree(-d,side*114,4+n);}
+      if(c.has_amenity){
+        for(const z of [-d,d]){
+          const x=side*188;
+          g.flat(x,z,105,92,.065,color('#80917c'));
+          g.box(x,15,z,73,30,58,color(n%2?'#a6a59a':'#b0a38e'));
+          g.box(x,31.7,z,79,3.4,64,color('#515d60'));
+          for(let k=-1;k<=1;k++)g.box(x+k*20,17,z+29.5,12,12,1,color('#61757b'),M.glass);
+        }
+      }
+    }
     function lamp(x,z,turn){
       g.box(x,1.8,z,6,3.6,6,color('#6d7675'));g.cylinder(x,17,z,1.35,34,color('#7e898c'),M.metal,'y',10);
-      g.box(x+(turn?0:4),33,z+(turn?4:0),turn?2:9,1.5,turn?9:2,color('#7e898c'),M.metal);
-      g.box(x+(turn?0:8),32.7,z+(turn?8:0),7,1.5,4,c.is_night?color('#fbe3ab'):C.white,c.is_night?M.emissive:M.matte);
+      const dx=turn?0:-Math.sign(x),dz=turn?-Math.sign(z):0;
+      g.box(x+dx*4,33,z+dz*4,turn?2:9,1.5,turn?9:2,color('#7e898c'),M.metal);
+      g.box(x+dx*8,32.7,z+dz*8,7,1.5,4,c.is_night?color('#ffe7b0'):C.white,c.is_night?M.emissive:M.matte);
     }
-    lamp(-83,116,false);lamp(83,-116,false);
-    if(c.has_junction){lamp(118,83,true);lamp(-118,-83,true)}
+    for(let d=116;d<WORLD_EDGE-30;d+=200)for(const side of [-1,1])for(const direction of [-1,1]){lamp(side*83,direction*d,false);if(c.has_junction)lamp(direction*d,side*83,true);}
     if(c.has_amenity){
       const x=-137,z=-138,wall=color('#a9a396'),roof=color('#444c4c'),front=z+33;
       g.flat(x,z,95,88,.08,color('#9d9f92'));g.box(x,17,z,85,34,65,wall,M.matte);g.box(x,35.6,z,90,3.6,70,roof,M.matte);
@@ -207,7 +245,7 @@
       g.box(x,18.3,front,.0+82,21,1.1,color('#484e4d'));
       for(const dx of [-28,-12,12,28]){g.box(x+dx,16.3,front+.7,13.4,18.7,1.25,color('#718b8d'),M.glass);g.box(x+dx,8.5,front+1.5,12.7,2.8,.7,color('#d6d3bf'))}
       g.box(x,13,front+1,10.8,24,1.5,C.glass,M.glass);g.box(x,13,front+2,1.0,23,.4,C.chrome,M.metal);
-      g.box(x,29,front+1.8,78,8,2.2,color('#2d4640'));g.box(x,23,front+6.6,86,1.8,12,color('#60766a'));
+      g.box(x,29,front+1.8,78,11,2.2,color('#2d4640'));facadeText(g,'10Б IT класс',x,29,front+3.12);g.box(x,23,front+6.6,86,1.8,12,color('#60766a'));
       g.flat(x,front+15,86,26,.17,color('#b5b1a2'));
       for(const dx of [-29,29]){g.cylinder(x+dx,3.6,front+14,.75,7.2,C.metal,M.metal);g.cylinder(x+dx,7.5,front+14,5.6,1.1,color('#987e5e'),M.matte);for(const s of [-1,1])g.box(x+dx+s*8,3,front+14,4.2,6,4.2,color('#7e6a51'))}
     }
@@ -233,9 +271,21 @@
   const VS=`attribute vec3 aPos;attribute vec3 aNormal;attribute vec3 aColor;attribute float aMat;
     uniform mat4 uModel,uVP;varying vec3 vWorld,vNormal,vColor;varying float vMat;
     void main(){vec4 world=uModel*vec4(aPos,1.);vWorld=world.xyz;vNormal=normalize(mat3(uModel)*aNormal);vColor=aColor;vMat=aMat;gl_Position=uVP*world;}`;
-  const FS=`precision mediump float;varying vec3 vWorld,vNormal,vColor;varying float vMat;
-    uniform vec3 uEye;uniform float uNight,uWet,uAlpha;
+  const FS=`#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
+precision mediump float;
+#endif
+varying vec3 vWorld,vNormal,vColor;varying float vMat;
+    uniform vec3 uEye;uniform float uNight,uWet,uAlpha,uJunction;
     float noise(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
+    vec3 streetLight(vec3 position,vec3 n,vec3 view,vec3 base){
+      vec3 delta=position-vWorld;float d=length(delta);vec3 L=delta/max(d,.01);
+      float spot=smoothstep(.22,.83,L.y);float falloff=1./(1.+d*d*.00048);
+      float diffuse=max(0.,dot(n,L));
+      float sheen=pow(max(0.,dot(n,normalize(L+view))),vMat>2.5?28.:14.);
+      return vec3(1.,.79,.49)*spot*falloff*(base*(diffuse*1.75+.05)+sheen*(.085+uWet*.38));
+    }
     void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-.55,.86,.46));vec3 view=normalize(uEye-vWorld);
       vec3 base=vColor;float grain=noise(floor(vWorld.xz*1.5))-0.5;
       if(vMat>.5&&vMat<1.5){base*=1.+grain*.13+(.5-noise(floor(vWorld.xz*.19)))*.07;}
@@ -249,6 +299,20 @@
       if(vMat>4.5&&vMat<5.5)shaded=mix(shaded,base,.75+uNight*.2);
       if(vMat>5.5)shaded+=vec3(.26,.29,.30)*spec;
       if(vMat>.5&&vMat<1.5)shaded+=vec3(.16,.21,.23)*pow(max(0.,dot(n,halfdir)),12.)*uWet*.65;
+      if(uNight>.01){
+        float dz=sign(vWorld.z)*max(116.,116.+200.*floor((abs(vWorld.z)-116.)/200.+.5));
+        float dx=sign(vWorld.x)*max(116.,116.+200.*floor((abs(vWorld.x)-116.)/200.+.5));
+        if(abs(vWorld.z)<.001)dz=116.;
+        if(abs(vWorld.x)<.001)dx=116.;
+        float sideZ=dz>0.?-1.:1.;float sideX=dx>0.?-1.:1.;
+        vec3 lamps=streetLight(vec3(-75.,32.7,dz),n,view,base)+streetLight(vec3(75.,32.7,dz),n,view,base);
+        if(abs(vWorld.z)<116.)lamps+=streetLight(vec3(-75.,32.7,116.*sideZ),n,view,base)+streetLight(vec3(75.,32.7,116.*sideZ),n,view,base);
+        if(uJunction>.5){
+          lamps+=streetLight(vec3(dx,32.7,-75.),n,view,base)+streetLight(vec3(dx,32.7,75.),n,view,base);
+          if(abs(vWorld.x)<116.)lamps+=streetLight(vec3(116.*sideX,32.7,-75.),n,view,base)+streetLight(vec3(116.*sideX,32.7,75.),n,view,base);
+        }
+        shaded+=lamps*uNight;
+      }
       gl_FragColor=vec4(clamp(shaded,0.,1.),uAlpha);}
   `;
   function create(scene){
@@ -259,13 +323,13 @@
     const program=gl.createProgram();gl.attachShader(program,makeShader(gl.VERTEX_SHADER,VS));gl.attachShader(program,makeShader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);const att=['aPos','aNormal','aColor','aMat'].map(k=>gl.getAttribLocation(program,k));
-    const u=Object.fromEntries(['uModel','uVP','uEye','uNight','uWet','uAlpha'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const u=Object.fromEntries(['uModel','uVP','uEye','uNight','uWet','uAlpha','uJunction'].map(k=>[k,gl.getUniformLocation(program,k)]));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     const upload=g=>{let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.data),gl.STATIC_DRAW);return {buffer:b,count:g.data.length/10}};
     const drop=m=>m&&gl.deleteBuffer(m.buffer);
     const draw=(m,matrix=identity(),alpha=1)=>{if(!m||!m.count)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<4;i++){gl.enableVertexAttribArray(att[i]);gl.vertexAttribPointer(att[i],i===3?1:3,gl.FLOAT,false,40,[0,12,24,36][i])}gl.uniformMatrix4fv(u.uModel,false,matrix);gl.uniform1f(u.uAlpha,alpha);gl.drawArrays(gl.TRIANGLES,0,m.count)};
-    const sign=document.createElement('span');sign.className='realistic-cafe-sign';sign.textContent='10Б IT класс';sign.setAttribute('aria-hidden','true');
-    scene.append(canvas,sign);
+    const focus=document.createElement('div');focus.className='realistic-focus';focus.setAttribute('aria-hidden','true');
+    scene.append(canvas,focus);
     let active=true,lost=false,env=null,lastEnv='',vp=identity(),lastW=0,lastH=0;
     const cars=new Map(),people=new Map(),signals=new Map();
     const sg=new Mesh();sg.disc(0,.35,0,1,1,color('#151e20'),M.matte,32);const shadow=upload(sg);
@@ -282,11 +346,11 @@
       gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       const c=world.conditions,key=[c.has_junction,c.has_crossing,c.has_bump,c.has_amenity,c.is_night,c.precip_mm>0,c.temp_c<=0].join(':');
       if(lastEnv!==key){drop(env);env=upload(buildEnvironment(c));lastEnv=key}
-      const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,az=(34+angle+18)*RAD,el=48*RAD;
-      const fov=36*RAD,span=Math.max(600,680/(W/H)),distance=(span*.5)/Math.tan(fov/2);
-      const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)-12,Math.cos(az)*distance*Math.cos(el)];
-      vp=multiply(perspective(fov,W/H,Math.max(30,distance-480),distance+480),lookAt(eye,[0,-12,0]));
-      gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uNight,c.is_night?1:0);gl.uniform1f(u.uWet,c.precip_mm>0&&c.temp_c>0?1:0);draw(env);
+      const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,az=(34+angle+18)*RAD,el=62*RAD;
+      const fov=36*RAD,span=Math.max(390,410/(W/H)),distance=(span*.5)/Math.tan(fov/2);
+      const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)+4,Math.cos(az)*distance*Math.cos(el)];
+      vp=multiply(perspective(fov,W/H,Math.max(35,distance*.25),distance+1800),lookAt(eye,[0,4,0]));
+      gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uNight,c.is_night?1:0);gl.uniform1f(u.uWet,c.precip_mm>0&&c.temp_c>0?1:0);gl.uniform1f(u.uJunction,c.has_junction?1:0);draw(env);
       const pose=(x,y,z,yaw,pitch=0,roll=0)=>multiply(multiply(multiply(translation(x,y,z),rotationY(-yaw*RAD)),rotationX(pitch*RAD)),rotationZ(roll*RAD));
       if(c.has_signal){
         const light=world.light(),phase=window.AccidentTraffic.signalPhase(world.time,c.has_junction);
@@ -297,12 +361,10 @@
       const renderCars=demo&&state?demo.scenario.actors.map((car,i)=>({car,p:state.poses[i]})):world.cars.map(car=>({car,p:window.AccidentTraffic.pointOf(car)}));
       // Draw soft contact shadows first, then the actual 3D coachwork and glazing.
       gl.depthMask(false);
-      for(const {car,p} of renderCars){if(p.x<0||p.x>420||p.y<0||p.y>420)continue;const off=p.z||0;draw(shadow,multiply(pose(p.x-210,.12,p.y-210,p.angle),scale(car.width*.51+off*.04,1,car.length*.51+off*.04)),.23*(1-clamp(off/150)));}
+      for(const {car,p} of renderCars){if(Math.abs(p.x-210)>1000||Math.abs(p.y-210)>1000)continue;const off=p.z||0;draw(shadow,multiply(pose(p.x-210,.12,p.y-210,p.angle),scale(car.width*.51+off*.04,1,car.length*.51+off*.04)),.23*(1-clamp(off/150)));}
       gl.depthMask(true);
       for(const {car,p} of renderCars){
-        if(p.x<-car.length*.5||p.x>420+car.length*.5||p.y<-car.length*.5||p.y>420+car.length*.5)continue;
-        // Don't expose the vehicle outside the edge of the road board.
-        if(!demo&&(p.x<car.width*.3||p.x>420-car.width*.3||p.y<car.length*.12||p.y>420-car.length*.12))continue;
+        if(Math.abs(p.x-210)>1000||Math.abs(p.y-210)>1000)continue;
         const model=getMesh(cars,[car.type,car.color,car.width,car.length,+!!car.braking].join('|'),()=>vehicleMesh(car).g);
         draw(model,pose(p.x-210,p.z||0,p.y-210,p.angle,p.pitch||0,p.roll||0));
       }
@@ -313,10 +375,8 @@
           const f=((state.after+i*.31)%2.1)/2.1;draw(smokeMesh,multiply(translation(p.x-210+f*10,13+f*52,p.y-210+Math.cos(i)*f*5),scale(4+f*7,4+f*7,4+f*7)),state.smoke*(1-f)*.39);
         }}gl.depthMask(true);
       }
-      sign.hidden=!c.has_amenity;
-      if(c.has_amenity){const p=transform(vp,[-137,29,-103]);sign.style.left=((p[0]/p[3]+1)*50)+'%';sign.style.top=((1-p[1]/p[3])*50)+'%';sign.style.fontSize=clamp(rect.height/54,5.5,9)+'px'}
     }
-    function setActive(value){active=!!value&&!lost;scene.classList.toggle('realistic-view',active);canvas.hidden=!active;sign.hidden=!active;return active}
+    function setActive(value){active=!!value&&!lost;scene.classList.toggle('realistic-view',active);canvas.hidden=!active;focus.hidden=!active;return active}
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;setActive(false);scene.dispatchEvent(new CustomEvent('realistic-unavailable'))});
     setActive(true);
     return {render,setActive,get active(){return active}};
