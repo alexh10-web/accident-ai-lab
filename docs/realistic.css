@@ -16,5 +16,7 @@
  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);
  -webkit-mask-image:radial-gradient(ellipse 66% 56% at 50% 50%,transparent 42%,#000 100%);
  mask-image:radial-gradient(ellipse 66% 56% at 50% 50%,transparent 42%,#000 100%);
- background:radial-gradient(ellipse at center,transparent 58%,rgba(17,32,31,.10));
+ background:radial-gradient(ellipse at center,transparent 58%,rgba(17,32,31,.035));
 }
+
+.scene.realistic-view.night .realistic-focus{background:radial-gradient(ellipse at center,transparent 58%,rgba(17,32,31,.09))}

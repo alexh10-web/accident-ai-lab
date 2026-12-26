@@ -11,7 +11,7 @@
   const clamp=(n,a=0,b=1)=>Math.max(a,Math.min(b,n));
   const color=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
-  const C={black:color('#202529'),rubber:color('#171b1d'),metal:color('#a9b0b4'),chrome:color('#d0d5d7'),glass:color('#293e4a'),head:color('#e9f4f4'),tail:color('#b12c2b'),asphalt:color('#51585c'),grass:color('#728c5c'),concrete:color('#a9aba3'),curb:color('#d1d1c9'),white:color('#eff1e9'),roof:color('#4b5155')};
+  const C={black:color('#202529'),rubber:color('#171b1d'),metal:color('#a9b0b4'),chrome:color('#d0d5d7'),glass:color('#293e4a'),head:color('#e9f4f4'),tail:color('#b12c2b'),asphalt:color('#51585c'),grass:color('#81a963'),concrete:color('#babbb2'),curb:color('#d1d1c9'),white:color('#eff1e9'),roof:color('#4b5155')};
   const M={matte:0,road:1,grass:2,paint:3,glass:4,emissive:5,metal:6};
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -197,6 +197,112 @@
     }
   }
   const WORLD_EDGE=1450, ROAD_SPAN=WORLD_EDGE*2;
+  function sculptureLimb(g,a,b,radius,tint,material=M.matte){
+    const center=a.map((v,i)=>(v+b[i])/2),direction=norm(sub(b,a)),side=norm(cross(direction,Math.abs(direction[1])>.9?[1,0,0]:[0,1,0])),back=cross(direction,side),half=Math.hypot(...sub(b,a))*.55;
+    const point=(u,v)=>center.map((x,i)=>x+direction[i]*half*Math.cos(v)+radius*Math.sin(v)*(side[i]*Math.cos(u)+back[i]*Math.sin(u)));
+    for(let i=0;i<10;i++)for(let j=0;j<7;j++){
+      const u=i*Math.PI/5,v=j*Math.PI/7,uu=(i+1)*Math.PI/5,vv=(j+1)*Math.PI/7;
+      g.quad(point(u,v),point(uu,v),point(uu,vv),point(u,vv),tint,material);
+    }
+  }
+  function ornamentRing(g,x,y,z,r,thickness,tint){
+    const point=(u,v)=>[x+(r+thickness*Math.cos(v))*Math.cos(u),y+(r+thickness*Math.cos(v))*Math.sin(u),z+thickness*Math.sin(v)];
+    for(let i=0;i<28;i++)for(let j=0;j<8;j++){
+      const a=i*Math.PI/14,b=j*Math.PI/4,aa=(i+1)*Math.PI/14,bb=(j+1)*Math.PI/4;
+      g.quad(point(a,b),point(aa,b),point(aa,bb),point(a,bb),tint,M.metal);
+    }
+  }
+  function buildPark(c){
+    const g=new Mesh(),lawn=color(c.temp_c<=0&&c.precip_mm>0?'#dce4df':'#83b260'),path=color('#d4c6a9'),border=color('#a8b69d'),stone=color('#e8e2d4'),bronze=color('#b48e50'),wood=color('#a67b4c'),water=color('#46bdcf'),dark=color('#50625d');
+    for(const side of [-1,1]){
+      const x=d=>side*d;
+      // The rectangular garden fits the gap left by the disabled crossroad.
+      g.flat(x(218),0,264,154,.075,lawn,M.grass);
+      g.flat(x(218),0,264,17,.14,path);
+      for(const z of [-71,71])g.flat(x(218),z,262,8,.14,path);
+      for(const d of [93,343])g.flat(x(d),0,8,145,.145,path);
+      for(const d of [140,215,290]){
+        g.flat(x(d),0,10,140,.15,path);
+        g.disc(x(d),.18,0,26,26,path,M.matte,36);
+        g.disc(x(d),.205,0,21,21,color('#d6c6a9'),M.matte,36);
+      }
+      // Decorative circular fountain with a shallow blue basin and an original carved centre column.
+      const fx=x(215);
+      g.cylinder(fx,1.35,0,20,2.7,border,M.matte,'y',36);
+      g.cylinder(fx,2.73,0,17.4,.28,water,M.glass,'y',36);
+      // Rim above the water made of an annular band, so the water stays visible.
+      for(let i=0;i<36;i++){
+        const a=i*Math.PI/18,b=(i+1)*Math.PI/18;
+        g.quad([fx+17.4*Math.cos(a),3.1,17.4*Math.sin(a)],[fx+20*Math.cos(a),3.1,20*Math.sin(a)],[fx+20*Math.cos(b),3.1,20*Math.sin(b)],[fx+17.4*Math.cos(b),3.1,17.4*Math.sin(b)],stone);
+      }
+      g.cylinder(fx,4.4,0,3.8,3.4,stone,M.matte,'y',24);g.cylinder(fx,8,0,1.4,7,stone,M.matte,'y',16);
+      g.cylinder(fx,11.8,0,6.1,1.5,stone,M.matte,'y',24);g.cylinder(fx,12.65,0,4.8,.22,water,M.glass,'y',24);
+      g.cylinder(fx,15.2,0,.62,5.1,color('#a3eef5'),M.glass,'y',10);
+      for(let i=0;i<8;i++){
+        const a=i*Math.PI/4;
+        for(let j=0;j<=4;j++){
+          const u=j/4,r=2+u*12,y=12.8+Math.sin(u*Math.PI)*4-u*9.5;
+          g.ellipsoid(fx+Math.cos(a)*r,y,Math.sin(a)*r,.47,.68,.47,color('#b5eef6'),M.glass,6,4);
+        }
+      }
+      // Original marble monument: stylized standing figure, not a copy of a real statue.
+      const sx=x(140);
+      g.box(sx,1.15,0,20,2.3,18,stone);g.box(sx,3.55,0,15,2.5,13,border);g.box(sx,7.1,0,11,4.8,10,stone);g.box(sx,9.95,0,13,.9,12,stone);
+      const sy=10.4;
+      const tint=side<0?stone:color('#d5c9ad');
+      g.ellipsoid(sx,sy+10.3,0,3.1,5.5,2.2,tint,M.matte,12,8);
+      g.ellipsoid(sx,sy+15.2,0,2.15,2.6,2.0,tint,M.matte,12,8);
+      g.ellipsoid(sx,sy+12.6,0,4.1,1.9,2.0,tint,M.matte,12,7);
+      sculptureLimb(g,[sx-1.6,sy+7.5,0],[sx-2.1,sy+.6,0],1.45,tint);
+      sculptureLimb(g,[sx+1.6,sy+7.5,0],[sx+2.6,sy+.7,1.0],1.45,tint);
+      for(const a of [-1,1])g.ellipsoid(sx+a*2.35,sy+.55,a>0?1:.1,1.65,.62,2.0,tint,M.matte,12,6);
+      sculptureLimb(g,[sx-3.1,sy+12.6,0],[sx-5.8,sy+9.0,1.5],1.05,tint);
+      sculptureLimb(g,[sx-5.8,sy+9,1.5],[sx-4,sy+7,2],.85,tint);
+      sculptureLimb(g,[sx+3.1,sy+12.6,0],[sx+6,sy+13,1.2],1.1,tint);
+      sculptureLimb(g,[sx+6,sy+13,1.2],[sx+7.5,sy+17,1.6],.85,tint);
+      g.ellipsoid(sx+7.5,sy+17.3,1.6,.88,1,.85,tint,M.matte,10,6);
+      g.box(sx,7.1,5.12,6.0,2.5,.22,bronze,M.metal);
+      for(const q of [-1,1])g.box(sx+q*7.5,2.5,6.5,1.6,.6,1.6,c.is_night?color('#fff4ca'):dark,c.is_night?M.emissive:M.metal);
+      // A second sculpture, an abstract bronze ring and floating sphere.
+      const ax=x(290);
+      g.cylinder(ax,1.2,0,12,2.4,stone,M.matte,'y',24);
+      g.cylinder(ax,4.4,0,7.2,4.2,dark,M.matte,'y',24);g.cylinder(ax,6.7,0,8.5,.65,stone,M.matte,'y',24);
+      ornamentRing(g,ax,16.3,0,9.4,1.35,bronze);
+      g.ellipsoid(ax,16.3,0,4.5,4.5,4.5,color('#79c4b8'),M.metal,18,12);
+      for(const q of [-1,1])g.box(ax+q*6.8,2.5,5.8,1.6,.6,1.6,c.is_night?color('#ffdba3'):dark,c.is_night?M.emissive:M.metal);
+      // Symmetric planted beds, trees, benches, and warm bollard lamps.
+      for(const z of [-48,48]){
+        for(const d of [115,175,254,320]){
+          const tx=x(d);
+          g.disc(tx,.16,z,12,10,color('#5f9448'),M.grass,20);
+          g.cylinder(tx,6.3,z,1.35,12.6,color('#796044'),M.matte,'y',10);
+          const leaf=['#5b943c','#79b84d','#44894a','#91c657'][Math.floor(d/45)%4];
+          for(let k=0;k<4;k++){
+            const angle=k*2.4;g.ellipsoid(tx+Math.cos(angle)*3.9,14+(k%2)*3,z+Math.sin(angle)*3.9,6.8,7.1,6.8,color(leaf),M.grass,12,7);
+          }
+        }
+        for(const d of [140,215,290]){
+          const bx=x(d),bz=z*.7;
+          g.box(bx,2.8,bz,14,1.15,3.8,wood);g.box(bx,4.4,bz+Math.sign(z)*1.8,14,2.4,.95,wood);
+          for(const k of [-5,5])g.box(bx+k,1.55,bz,.88,3.1,3.8,dark,M.metal);
+          const flower=color(d===140?'#f4afcf':d===215?'#ffcf76':'#bd9cff');
+          for(let i=0;i<7;i++){
+            const a=i*2*Math.PI/7;
+            const xx=bx+Math.cos(a)*8,zz=z+Math.sin(a)*4.5;
+            g.ellipsoid(xx,1.7,zz,2.0,1.4,1.9,color('#517f47'),M.grass,8,5);
+            g.ellipsoid(xx,2.9,zz,1.35,.86,1.35,flower,M.matte,8,5);
+          }
+        }
+        for(const d of [165,265]){
+          const lx=x(d),lz=z*.92;
+          g.cylinder(lx,1.4,lz,2.1,2.8,dark,M.metal,'y',12);g.cylinder(lx,7.7,lz,.65,13.2,dark,M.metal,'y',12);
+          g.cylinder(lx,14.4,lz,1.5,2.8,c.is_night?color('#fff0b5'):stone,c.is_night?M.emissive:M.matte,'y',12);
+          g.cylinder(lx,16,lz,1.8,.75,dark,M.metal,'y',12);
+        }
+      }
+    }
+    return g;
+  }
   function buildEnvironment(c){
     const g=new Mesh(),grass=c.temp_c<=0&&c.precip_mm>0?color('#d5dedb'):C.grass,road=c.precip_mm>0?mix(C.asphalt,color('#344148'),.30):C.asphalt;
     g.flat(0,0,ROAD_SPAN,ROAD_SPAN,0,grass,M.grass);
@@ -260,17 +366,24 @@
     {x:132,z:132,yaw:180,w:78,l:63,h:46,name:'CITY',wall:'#b5a99e',neon:'#ffbf88'}
   ];
   const shops=['CAFE','METRO','HOTEL','MARKET','CITY','MART','CAFE','HOTEL'];
-  const districtTint=(x,z)=>x<0?(z<0?'#84f7ff':'#83ffbd'):(z<0?'#ff8cec':'#ffc17b');
+  const SIGN_COLORS=['#77edff','#ff7db7','#ffc85d','#ac9bff','#7dffae','#79b1ff','#ff866e','#e5f876'];
+  const districtTint=(x,z,inner=false)=>{
+    const base=x<0?(z<0?0:4):(z<0?1:2);
+    const row=Math.min(2,Math.max(0,Math.round((Math.max(Math.abs(x),Math.abs(z))-132)/94)));
+    const horizontal=Math.abs(x)>Math.abs(z);
+    return SIGN_COLORS[(base+row*(horizontal?3:2)+(row&&horizontal?1:0)+(inner?3:0))%SIGN_COLORS.length];
+  };
+  for(const b of CITY)b.neon=districtTint(b.x,b.z);
   // Continuous street walls: two more properties per corner and street direction.
   for(const sx of [-1,1])for(const sz of [-1,1])for(let row=1;row<=2;row++){
     const d=132+row*94;
     const i=(sx>0?4:0)+(sz>0?2:0)+row-1;
-    const config={w:77,l:64,h:34+((i*3+row*5)%4)*8,name:shops[i],wall:['#9da6b6','#b1a99e','#a6b0ad','#8992a3'][i%4],outer:true};
-    CITY.push({...config,x:sx*132,z:sz*d,yaw:sx<0?90:-90,neon:districtTint(sx,sz)});
-    CITY.push({...config,x:sx*d,z:sz*132,yaw:sz<0?0:180,neon:districtTint(sx,sz),name:shops[(i+3)%shops.length],h:30+((i+row)%4)*10});
+    const config={w:77,l:64,h:34+((i*3+row*5)%4)*8,name:shops[i],wall:['#bec5d0','#d3c5b7','#b8c5bd','#a9b5c8'][i%4],outer:true};
+    CITY.push({...config,x:sx*132,z:sz*d,yaw:sx<0?90:-90,neon:districtTint(sx*132,sz*d)});
+    CITY.push({...config,x:sx*d,z:sz*132,yaw:sz<0?0:180,neon:districtTint(sx*d,sz*132),name:shops[(i+3)%shops.length],h:30+((i+row)%4)*10});
   }
   // Inner buildings fill the depth of each block without covering the road.
-  for(const sx of [-1,1])for(const sz of [-1,1])CITY.push({x:sx*232,z:sz*232,yaw:sz<0?0:180,w:84,l:81,h:58+(sx===sz?12:0),name:'CITY',wall:'#9099a6',neon:districtTint(sx,sz),outer:true,inner:true});
+  for(const sx of [-1,1])for(const sz of [-1,1])CITY.push({x:sx*232,z:sz*232,yaw:sz<0?0:180,w:84,l:81,h:58+(sx===sz?12:0),name:'CITY',wall:'#9099a6',neon:districtTint(sx*232,sz*232,true),outer:true,inner:true});
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
   const stage=(t,a,b)=>smooth((t-a)/(b-a));
   function constructionState(t){
@@ -440,28 +553,34 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       return tint*falloff*(base*(hemi*.90+.10)+rough*(.14+uWet*.37+car*.42)+road*.047);
     }
     vec3 districtColor(float x,float z){
-      return x<0. ? (z<0.?vec3(.20,.80,1.):vec3(.22,1.,.55)) : (z<0.?vec3(1.,.23,.83):vec3(1.,.49,.14));
-    }
-    float nearestShop(float along){
-      return (along<0.?-1.:1.)*clamp(132.+94.*floor((abs(along)-132.)/94.+.5),132.,320.);
+      float base=x<0.?(z<0.?0.:4.):(z<0.?1.:2.);
+      float row=clamp(floor((max(abs(x),abs(z))-132.)/94.+.5),0.,2.);
+      bool horizontal=abs(x)>abs(z);
+      float id=mod(base+row*(horizontal?3.:2.)+((row>.5&&horizontal)?1.:0.),8.);
+      ${SIGN_COLORS.map((c,i)=>`if(id<${i+.5})return vec3(${color(c).map(n=>n.toFixed(5)).join(',')});`).join('\n      ')}
+      return vec3(1.);
     }
     vec3 avenueGlow(bool horizontal,vec3 n,vec3 view,vec3 base){
       float along=horizontal?vWorld.x:vWorld.z;
       float across=horizontal?vWorld.z:vWorld.x;
-      float at=nearestShop(along);
+      float u=clamp((abs(along)-132.)/94.,0.,2.);
+      float lo=132.+94.*floor(u),hi=min(320.,lo+94.);
+      float signAlong=along<0.?-1.:1.;
       vec3 sum=vec3(0.);
       for(int i=0;i<2;i++){
         float side=i==0?-1.:1.;
-        vec3 pos=horizontal?vec3(at,15.,side*98.):vec3(side*98.,15.,at);
-        vec3 tint=districtColor(pos.x,pos.z);
-        vec3 lamp=neonLight(pos,tint,n,view,base);
-        if(abs(along)<116.){
+        vec3 pos=horizontal?vec3(lo*signAlong,15.,side*98.):vec3(side*98.,15.,lo*signAlong);
+        vec3 next=horizontal?vec3(hi*signAlong,15.,side*98.):vec3(side*98.,15.,hi*signAlong);
+        float blend=smoothstep(0.,1.,fract(u));
+        vec3 tint=mix(districtColor(pos.x,pos.z),districtColor(next.x,next.z),blend);
+        vec3 lamp=mix(neonLight(pos,districtColor(pos.x,pos.z),n,view,base),neonLight(next,districtColor(next.x,next.z),n,view,base),blend);
+        if(abs(along)<132.){
           vec3 neg=horizontal?vec3(-132.,15.,side*98.):vec3(side*98.,15.,-132.);
           vec3 posi=horizontal?vec3(132.,15.,side*98.):vec3(side*98.,15.,132.);
           vec3 negTint=districtColor(neg.x,neg.z),posTint=districtColor(posi.x,posi.z);
-          float blend=smoothstep(-116.,116.,along);
-          lamp=mix(neonLight(neg,negTint,n,view,base),neonLight(posi,posTint,n,view,base),blend);
-          tint=mix(negTint,posTint,blend);
+          float t=smoothstep(-132.,132.,along);
+          lamp=mix(neonLight(neg,negTint,n,view,base),neonLight(posi,posTint,n,view,base),t);
+          tint=mix(negTint,posTint,t);
         }
         sum+=lamp;
         // Long, diffused sidewalk spill from windows stretching along the building.
@@ -477,12 +596,12 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       return sum;
     }
     void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-.55,.86,.46));vec3 view=normalize(uEye-vWorld);
-      vec3 base=vColor;float grain=noise(floor(vWorld.xz*1.5))-0.5;
+      vec3 base=vColor;float luma=dot(base,vec3(.2126,.7152,.0722));base=clamp(mix(vec3(luma),base,1.+.14*(1.-uNight)),0.,1.);float grain=noise(floor(vWorld.xz*1.5))-0.5;
       if(vMat>.5&&vMat<1.5){base*=1.+grain*.13+(.5-noise(floor(vWorld.xz*.19)))*.07;}
       if(vMat>1.5&&vMat<2.5){base*=1.+grain*.11+(.5-noise(floor(vWorld.xz*.16)))*.08;}
       float diffuse=max(0.,dot(n,light));float sky=max(0.,n.y);
-      vec3 illumination=mix(vec3(.47,.49,.50)+vec3(.46,.43,.38)*diffuse,vec3(.16,.23,.32)+vec3(.19,.25,.37)*diffuse,uNight);
-      vec3 shaded=base*illumination+base*.14*sky*(1.-uNight*.5);
+      vec3 illumination=mix(vec3(.55,.58,.60)+vec3(.53,.48,.42)*diffuse,vec3(.20,.26,.35)+vec3(.20,.26,.37)*diffuse,uNight);
+      vec3 shaded=base*illumination+base*.17*sky*(1.-uNight*.6);
       vec3 halfdir=normalize(light+view);float spec=pow(max(0.,dot(n,halfdir)),32.);
       if(vMat>2.5&&vMat<3.5){float fresnel=pow(1.-max(0.,dot(n,view)),2.5);shaded+=vec3(.25,.29,.31)*(spec*.6+fresnel*.14)*(1.-uNight*.6);}
       if(vMat>3.5&&vMat<4.5){float reflectSky=pow(max(0.,n.y),.7);shaded=mix(shaded,vec3(.37,.48,.54)*(1.-uNight*.72),reflectSky*.38);shaded+=vec3(.25)*spec*.7;}
@@ -506,6 +625,16 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       if(uNeon>.001){
         vec3 glow=avenueGlow(false,n,view,base);
         if(uJunction>.5)glow+=avenueGlow(true,n,view,base);
+        else if(abs(vWorld.z)<100.&&abs(vWorld.x)>88.&&abs(vWorld.x)<360.){
+          float side=vWorld.x<0.?-1.:1.;
+          for(int i=0;i<2;i++){
+            float px=side*(i==0?165.:265.);
+            glow+=.52*(streetLight(vec3(px,15.,-44.),n,view,base)+streetLight(vec3(px,15.,44.),n,view,base));
+          }
+          glow+=neonLight(vec3(side*215.,11.,0.),vec3(.25,.85,1.),n,view,base)*.62;
+          glow+=neonLight(vec3(side*140.,5.,8.),vec3(1.,.79,.45),n,view,base)*.62;
+          glow+=neonLight(vec3(side*290.,5.,8.),vec3(1.,.69,.34),n,view,base)*.54;
+        }
         shaded+=glow*uNeon*(.16+.84*uNight);
       }
       gl_FragColor=vec4(clamp(shaded,0.,1.),uAlpha);}
@@ -586,7 +715,7 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     const draw=(m,matrix=identity(),alpha=1)=>{if(!m||!m.count)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<4;i++){gl.enableVertexAttribArray(att[i]);gl.vertexAttribPointer(att[i],i===3?1:3,gl.FLOAT,false,40,[0,12,24,36][i])}gl.uniformMatrix4fv(u.uModel,false,matrix);gl.uniform1f(u.uAlpha,alpha);gl.drawArrays(gl.TRIANGLES,0,m.count)};
     const focus=document.createElement('div');focus.className='realistic-focus';focus.setAttribute('aria-hidden','true');
     scene.append(canvas,focus);
-    let active=true,lost=false,env=null,lastEnv='',vp=identity(),lastW=0,lastH=0;
+    let active=true,lost=false,env=null,park=null,lastEnv='',vp=identity(),lastW=0,lastH=0;
     const cars=new Map(),people=new Map(),signals=new Map();
     const sites=CITY.map(b=>({b,mesh:Object.fromEntries(Object.entries(cityParts(b)).map(([k,g])=>[k,upload(g)]))}));
     const worker=Object.fromEntries(Object.entries(workerParts()).map(([k,g])=>[k,upload(g)]));
@@ -639,13 +768,13 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       const anim=amenity?constructionState(elapsed):null;
       const useBloom=!!(bloom&&c.is_night&&anim?.neon>.01&&bloom.begin(W,H));
       gl.useProgram(program);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-      if(lastEnv!==key){drop(env);env=upload(buildEnvironment(c));lastEnv=key}
+      if(lastEnv!==key){drop(env);drop(park);env=upload(buildEnvironment(c));park=c.has_amenity&&!c.has_junction?upload(buildPark(c)):null;lastEnv=key}
       const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,az=(14+angle+18)*RAD,el=53*RAD;
       const fov=36*RAD,span=Math.max(465,500/(W/H)),distance=(span*.5)/Math.tan(fov/2);
       const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)+9,Math.cos(az)*distance*Math.cos(el)];
       vp=multiply(perspective(fov,W/H,Math.max(35,distance*.25),distance+1800),lookAt(eye,[0,9,0]));
       gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uNight,c.is_night?1:0);gl.uniform1f(u.uWet,c.precip_mm>0&&c.temp_c>0?1:0);gl.uniform1f(u.uJunction,c.has_junction?1:0);gl.uniform1f(u.uNeon,anim?.neon||0);draw(env);
-      if(anim)drawCity(anim,c.is_night);
+      if(anim){drawCity(anim,c.is_night);if(park&&anim.foundation>0)draw(park,scale(1,Math.max(.03,anim.walls),1),Math.max(.4,anim.foundation));}
       const pose=(x,y,z,yaw,pitch=0,roll=0)=>multiply(multiply(multiply(translation(x,y,z),rotationY(-yaw*RAD)),rotationX(pitch*RAD)),rotationZ(roll*RAD));
       if(c.has_signal){
         const light=world.light(),phase=window.AccidentTraffic.signalPhase(world.time,c.has_junction);
@@ -677,5 +806,5 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     setActive(true);
     return {render,setActive,get active(){return active},get building(){return active&&buildStarted!==null}};
   }
-  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
+  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,buildPark,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
 });
