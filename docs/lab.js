@@ -1,5 +1,5 @@
 (()=>{'use strict';
-const by=id=>document.getElementById(id);const controls=[...weather,...road];const read=(k,d)=>{try{return localStorage.getItem('lab-'+k)??d}catch{return d}};const save=(k,v)=>{try{localStorage.setItem('lab-'+k,v)}catch{}};
+const by=id=>document.getElementById(id);const controls=[...weather,...road];const read=(k,d)=>{try{return localStorage.getItem('accident-ai-lab-'+k)??d}catch{return d}};const save=(k,v)=>{try{localStorage.setItem('accident-ai-lab-'+k,v)}catch{}};
 const sound=by('sound-mode'),scene=by('scene');sound.checked=read('sound','false')==='true';
 let audio,lastTone=0;function tone(){if(!sound.checked||performance.now()-lastTone<90)return;lastTone=performance.now();try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();audio.resume().catch(()=>{});const o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.setValueAtTime(640,audio.currentTime);o.frequency.exponentialRampToValueAtTime(420,audio.currentTime+.07);g.gain.setValueAtTime(.035,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.09);o.connect(g);g.connect(audio.destination);o.start();o.stop(audio.currentTime+.1)}catch{}}
 function snapshot(){return Object.fromEntries(controls.map(([id])=>[id,by(id).type==='checkbox'?by(id).checked:Number(by(id).value)]))}
