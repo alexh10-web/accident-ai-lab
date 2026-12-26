@@ -79,8 +79,9 @@
     const weather=world.profile.speed<.72?'Замедленный поток':'Движение';
     const pedestrianText=world.ped?.state==='walking'?' · Пешеходы переходят':world.ped?.state==='waiting'?' · Уступают пешеходам':'';
     const text=weather+' · '+world.cars.length+' '+pluralCars(world.cars.length)+pedestrianText;
-    if(status.textContent!==text)status.textContent=text;
     realistic?.render(world);
+    const label=realistic?.building?'Строительство города · '+text:text;
+    if(status.textContent!==label)status.textContent=label;
   }
   function makeEffect(){
     const node=className=>{const el=document.createElement('div');el.className=className;return el};
@@ -162,7 +163,7 @@
       if(t-lastPaint>=16){renderDemo();lastPaint=t}
       return;
     }
-    if(paused)return;
+    if(paused){if(realistic?.building&&t-lastPaint>=16){render();lastPaint=t}return;}
     const pace=realistic?.active?2.1:1;
     let elapsed=Math.min(dt,.05)*pace;while(elapsed>0){const step=Math.min(elapsed,.05);world.step(step);elapsed-=step;}
     if(t-lastPaint>=16){render();lastPaint=t}
