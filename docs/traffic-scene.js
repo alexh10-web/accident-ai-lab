@@ -11,7 +11,7 @@
   const world=new api.TrafficWorld(conditions());
   const vehicles=new Map(),people=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const crashLayer=$('crash-layer');
-  let paused=reduced.matches,lastTime=0,lastPaint=0,demo=null;
+  let paused=reduced.matches,lastTime=0,lastPaint=0,demo=null,nextScenario=0;
   const sceneStyle=$('scene-style');
   let realistic=null;
   try { realistic=window.AccidentRealistic?.create(scene)||null; }
@@ -119,25 +119,42 @@
         spark.style.transform=pos(Math.cos(angle)*u*55,Math.sin(angle)*u*55,9+25*Math.sin(Math.PI*Math.min(1,u)))+' rotateZ('+j*360/e.sparks.length+'deg)';
       });
     }
-    const label='Демонстрация ДТП · '+(scenario.kind==='collision'?'Столкновение':'Перевороты')+(state.after>=0?' · Возгорание':'');
+    if(!realistic?.active){
+      for(let i=0;i<state.particles.length;i++){
+        const p=state.particles[i];let el=demo.particleNodes[i];
+        if(!el){el=document.createElement('i');el.className='crash-debris';crashLayer.append(el);demo.particleNodes[i]=el;}
+        el.dataset.kind=p.kind;el.style.background=p.kind==='spark'?'#ffc763':p.kind==='glass'?'#aae0f2':p.kind==='wheel'?'#202629':p.kind==='smoke'?'#687079':p.kind==='dust'?'#a99883':p.color;
+        el.style.width=p.size*2+'px';el.style.height=p.size*1.3+'px';el.style.transform=pos(p.x,p.y,p.z)+' rotateZ('+p.spin+'deg)';el.style.opacity=String(p.alpha);
+      }
+      for(let i=state.particles.length;i<demo.particleNodes.length;i++)demo.particleNodes[i].style.opacity='0';
+    }
+    const label='ДТП '+(scenario.id+1)+'/6 · '+scenario.name+' · '+(staticMode?'Кадр': 'Замедление ×1,5');
     if(status.textContent!==label)status.textContent=label;
     realistic?.render(world,demo,state);
   }
-  function finishDemo(){
+  function finishDemo(completed=false){
     if(!demo)return;
-    for(const node of [...demo.actors,...demo.effects.map(e=>e.root)])node.remove();
-    demo=null;scene.classList.remove('traffic-demo','crash-static');render();
+    const current=demo;
+    for(const node of [...current.actors,...current.effects.map(e=>e.root),...current.particleNodes])node.remove();
+    demo=null;scene.classList.remove('traffic-demo','crash-static');
+    if(current.wasPaused!==paused)setPaused(current.wasPaused);else render();
+    current.resolve?.(completed);
   }
   function launchDemo(){
-    if(!crashes||!crashLayer)return;
-    finishDemo();
-    const scenario=crashes.createScenario(world.cars,conditions());
-    demo={scenario,elapsed:0,staticMode:reduced.matches,actors:scenario.actors.map(car=>createVehicle(car,crashLayer)),effects:scenario.actors.map(()=>makeEffect())};
-    scene.classList.add('traffic-demo');scene.classList.toggle('crash-static',demo.staticMode);
-    for(const el of demo.actors)el.classList.add('crash-actor');
-    if(!demo.staticMode&&paused)setPaused(false);
-    lastTime=0;renderDemo();
+    if(!crashes||!crashLayer)return Promise.resolve(true);
+    finishDemo(false);
+    const scenario=crashes.createScenario(world.cars,conditions(),Math.random,nextScenario++%crashes.PRESETS.length);
+    return new Promise(resolve=>{
+      demo={scenario,elapsed:0,staticMode:reduced.matches,wasPaused:paused,resolve,particleNodes:[],actors:scenario.actors.map(car=>createVehicle(car,crashLayer)),effects:scenario.actors.map(()=>makeEffect())};
+      scene.classList.add('traffic-demo');scene.classList.toggle('crash-static',demo.staticMode);
+      for(const el of demo.actors)el.classList.add('crash-actor');
+      if(!demo.staticMode&&paused)setPaused(false);
+      const rect=scene.getBoundingClientRect();
+      if(rect.top<0||rect.bottom>window.innerHeight)scene.scrollIntoView({behavior:reduced.matches?'auto':'smooth',block:'center'});
+      lastTime=0;renderDemo();
+    });
   }
+  window.AccidentTrafficDemo={play:launchDemo,cancel:()=>finishDemo(false)};
   function pluralCars(n){const k=n%10,m=n%100;return m>=11&&m<=14?'машин':k===1?'машина':k>=2&&k<=4?'машины':'машин'}
   function setPaused(value){
     paused=value;scene.classList.toggle('traffic-paused',paused);
@@ -149,7 +166,6 @@
   }
   for(const id of ids){const input=$(id);input.addEventListener(input.type==='checkbox'?'change':'input',()=>{finishDemo();world.setConditions(conditions());render()})}
   $('reset').addEventListener('click',()=>{finishDemo();world.setConditions(conditions());world.reset();render()});
-  $('calculate').addEventListener('click',launchDemo);
   pauseButton.addEventListener('click',()=>setPaused(!paused));
   reduced.addEventListener?.('change',()=>{if(reduced.matches){if(demo){demo.staticMode=true;demo.elapsed=0;scene.classList.add('crash-static')}setPaused(true)}});
   function tick(t){
@@ -158,8 +174,8 @@
     if(document.hidden||scene.getClientRects().length===0)return;
     if(demo){
       if(paused&&!demo.staticMode)return;
-      demo.elapsed+=Math.min(dt,.05);
-      if(demo.elapsed>=(demo.staticMode?3.5:demo.scenario.duration)){finishDemo();return}
+      demo.elapsed+=Math.min(dt,.10)/(demo.staticMode?1:demo.scenario.slow);
+      if(demo.elapsed>=(demo.staticMode?1.4:demo.scenario.duration)){finishDemo(true);return}
       if(t-lastPaint>=16){renderDemo();lastPaint=t}
       return;
     }

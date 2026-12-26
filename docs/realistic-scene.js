@@ -161,6 +161,52 @@
     }
     return out;
   }
+  // Localized crumple zones. Deform the actual 3D coachwork, retaining
+  // intact regions and exposing darkened paint/metal near the hit.
+  function damagedVehicle(car,side,level){
+    const out=vehicleMesh(car),data=out.g.data,amount=clamp(level),half=out.l/2,width=out.w/2;
+    for(let i=0;i<data.length;i+=10){
+      let x=data[i],y=data[i+1],z=data[i+2],mat=data[i+9];
+      const front=clamp((-z/half-.17)/.83),rear=clamp((z/half-.17)/.83),flank=clamp((Math.abs(x)/width-.30)/.70);
+      const region=side==='front'?front:side==='rear'?rear:side==='side'?flank:Math.max(front*.75,rear*.6,clamp(y/out.h));
+      if(region<=0)continue;
+      const d=region*amount,fold=Math.sin(z*.79+x*.57+y*.31);
+      // Do not squash rubber tires into the coachwork; the detached pieces are rendered separately.
+      if(y>out.h*.20||mat===M.paint||mat===M.glass||mat===M.metal){
+        if(side==='front'||side==='rear'){z*=1-d*.33;x+=fold*d*width*.15;y+=Math.sin(x*.55)*d*2.7+Math.max(0,d-.5)*out.h*.32;}
+        else if(side==='side'){x*=1-d*.29;y+=fold*d*2.6;z+=fold*d*2.2;}
+        else{y*=1-d*.36;x+=fold*d*width*.14;z+=fold*d*2.1;}
+        data[i]=x;data[i+1]=Math.max(.15,y);data[i+2]=z;
+        if(mat===M.paint&&d>.24){
+          const shade=1-d*(.40+.25*Math.abs(fold));
+          data[i+6]=data[i+6]*shade;data[i+7]=data[i+7]*shade;data[i+8]=data[i+8]*shade;
+          if(d>.6&&fold>.25){data[i+6]=.34;data[i+7]=.37;data[i+8]=.39;data[i+9]=M.metal;}
+        }
+        if(mat===M.glass&&d>.16){const q=(Math.floor(x*1.3)+Math.floor(z*1.1)+Math.floor(y*.9))%3===0?.73:.24;
+          data[i+6]=q;data[i+7]=q*.96;data[i+8]=q*1.09;data[i+9]=M.glass;}
+      }
+    }
+    return out;
+  }
+  function debrisMesh(kind,tint){
+    const g=new Mesh(),co=color(tint||'#9ea7ae');
+    if(kind==='wheel'){
+      g.cylinder(0,0,0,1.0,.62,C.rubber,M.matte,'x',18);g.cylinder(0,0,0,.62,.68,C.chrome,M.metal,'x',14);g.cylinder(0,0,0,.28,.73,C.black,M.matte,'x',12);
+    }else if(kind==='panel'){
+      g.quad([-1.3,-.08,-1.],[1.2,.23,-.76],[.8,.4,.85],[-1.1,-.28,1.1],co,M.paint);
+      g.quad([-1.1,-.28,1.1],[.8,.4,.85],[1.2,.23,-.76],[-1.3,-.08,-1.],C.metal,M.metal);
+    }else if(kind==='glass'){
+      g.tri([-1.,0,-.8],[.8,.14,-.3],[-.3,.25,.95],color('#a9d8e6'),M.glass);
+      g.tri([-.3,.25,.95],[.8,.14,-.3],[-1.,0,-.8],color('#7db6cf'),M.glass);
+    }else if(kind==='spark'){
+      g.box(0,0,0,.35,.3,2.1,color('#ffba51'),M.emissive);
+    }else if(kind==='dust'||kind==='smoke'){
+      g.ellipsoid(0,0,0,1.0,.72,1.0,color(kind==='smoke'?'#777b80':'#a79884'),M.matte,10,6);
+    }else{
+      g.box(0,0,0,1.15,.42,.76,co,M.metal);
+    }
+    return g;
+  }
   // The letters are real planar geometry, attached to the facade (not a billboard).
   const GLYPHS={
     '1':['010','110','010','010','010','010','111'],
@@ -716,7 +762,7 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     const focus=document.createElement('div');focus.className='realistic-focus';focus.setAttribute('aria-hidden','true');
     scene.append(canvas,focus);
     let active=true,lost=false,env=null,park=null,lastEnv='',vp=identity(),lastW=0,lastH=0;
-    const cars=new Map(),people=new Map(),signals=new Map();
+    const cars=new Map(),people=new Map(),signals=new Map(),wrecks=new Map(),debris=new Map();
     const sites=CITY.map(b=>({b,mesh:Object.fromEntries(Object.entries(cityParts(b)).map(([k,g])=>[k,upload(g)]))}));
     const worker=Object.fromEntries(Object.entries(workerParts()).map(([k,g])=>[k,upload(g)]));
     let amenity=false,buildStarted=null;
@@ -769,10 +815,14 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       const useBloom=!!(bloom&&c.is_night&&anim?.neon>.01&&bloom.begin(W,H));
       gl.useProgram(program);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(lastEnv!==key){drop(env);drop(park);env=upload(buildEnvironment(c));park=c.has_amenity&&!c.has_junction?upload(buildPark(c)):null;lastEnv=key}
-      const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,az=(14+angle+18)*RAD,el=53*RAD;
-      const fov=36*RAD,span=Math.max(465,500/(W/H)),distance=(span*.5)/Math.tan(fov/2);
-      const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)+9,Math.cos(az)*distance*Math.cos(el)];
-      vp=multiply(perspective(fov,W/H,Math.max(35,distance*.25),distance+1800),lookAt(eye,[0,9,0]));
+      const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,baseAz=(14+angle+18)*RAD;
+      const focus=demo&&state?smooth(state.t/.58):0;
+      const center=demo?.scenario?.camera||[210,210];
+      const az=baseAz+( ((demo?.scenario?.az||0)*RAD)-baseAz)*focus,el=(53-11*focus)*RAD;
+      const fov=36*RAD,wide=Math.max(465,500/(W/H)),close=Math.max(225,275/(W/H)),span=wide+(close-wide)*focus,distance=(span*.5)/Math.tan(fov/2);
+      const target=[(center[0]-210)*focus,9+4*focus,(center[1]-210)*focus];
+      const eye=[target[0]+Math.sin(az)*distance*Math.cos(el),target[1]+distance*Math.sin(el),target[2]+Math.cos(az)*distance*Math.cos(el)];
+      vp=multiply(perspective(fov,W/H,Math.max(35,distance*.25),distance+1800),lookAt(eye,target));
       gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uNight,c.is_night?1:0);gl.uniform1f(u.uWet,c.precip_mm>0&&c.temp_c>0?1:0);gl.uniform1f(u.uJunction,c.has_junction?1:0);gl.uniform1f(u.uNeon,anim?.neon||0);draw(env);
       if(anim){drawCity(anim,c.is_night);if(park&&anim.foundation>0)draw(park,scale(1,Math.max(.03,anim.walls),1),Math.max(.4,anim.foundation));}
       const pose=(x,y,z,yaw,pitch=0,roll=0)=>multiply(multiply(multiply(translation(x,y,z),rotationY(-yaw*RAD)),rotationX(pitch*RAD)),rotationZ(roll*RAD));
@@ -789,15 +839,31 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       gl.depthMask(true);
       for(const {car,p} of renderCars){
         if(Math.abs(p.x-210)>1000||Math.abs(p.y-210)>1000)continue;
-        const model=getMesh(cars,[car.type,car.color,car.width,car.length,+!!car.braking].join('|'),()=>vehicleMesh(car).g);
+        const key=[car.type,car.color,car.width,car.length,+!!car.braking].join('|');
+        const damage=Math.round((p.damage||0)*5)/5;
+        const model=damage>0?getMesh(wrecks,key+'|'+p.side+'|'+damage,()=>damagedVehicle(car,p.side,damage).g):getMesh(cars,key,()=>vehicleMesh(car).g);
         draw(model,pose(p.x-210,p.z||0,p.y-210,p.angle,p.pitch||0,p.roll||0));
       }
       if(!demo)for(const p of world.pedestrianPoints()){const m=getMesh(people,[p.color,+!!p.umbrella].join('|'),()=>personMesh(p));draw(m,pose(p.x-210,1,p.y-210,p.angle))}
       if(demo&&state&&state.after>=0){
-        gl.depthMask(false);for(const p of state.poses){for(let i=0;i<5;i++){
-          const a=i*2.4+state.t*1.9,heat=state.fire*(.7+.3*Math.sin(state.t*8+i));draw(fireMesh,multiply(translation(p.x-210+Math.sin(a)*5,6+heat*(9+i*2),p.y-210+Math.cos(a)*5),scale(3.4*heat,7*heat,3.4*heat)),heat*.84);
-          const f=((state.after+i*.31)%2.1)/2.1;draw(smokeMesh,multiply(translation(p.x-210+f*10,13+f*52,p.y-210+Math.cos(i)*f*5),scale(4+f*7,4+f*7,4+f*7)),state.smoke*(1-f)*.39);
-        }}gl.depthMask(true);
+        // Solid pieces collide with the ground in the simulation. Smoke and dust are transparent.
+        for(const p of state.particles){
+          if(p.kind==='smoke'||p.kind==='dust'||p.kind==='spark')continue;
+          const mesh=getMesh(debris,p.kind+'|'+p.color,()=>debrisMesh(p.kind,p.color));
+          const matrix=multiply(pose(p.x-210,p.z,p.y-210,p.spin*.72,p.spin,p.spin*.39),scale(p.size,p.size,p.size));
+          draw(mesh,matrix,p.alpha);
+        }
+        gl.depthMask(false);
+        for(const p of state.particles){
+          if(!['smoke','dust','spark'].includes(p.kind)||p.alpha<.015)continue;
+          const mesh=getMesh(debris,p.kind,()=>debrisMesh(p.kind));
+          draw(mesh,multiply(pose(p.x-210,p.z,p.y-210,p.spin,0,p.spin*.13),scale(p.size,p.size,p.size)),p.alpha);
+        }
+        if(state.fire>.08)for(const e of demo.scenario.events){const age=state.t-e.time;if(age<0||!e.fire)continue;
+          for(let i=0;i<4;i++){const a=i*2.4+age*3,heat=e.fire*(.8+.2*Math.sin(age*12+i));
+            draw(fireMesh,multiply(translation(e.x-210+Math.sin(a)*3,3+heat*(8+i*2),e.y-210+Math.cos(a)*3),scale(3.2*heat,8*heat,3.2*heat)),.70);}
+        }
+        gl.depthMask(true);
       }
       if(useBloom)bloom.finish(.72*anim.neon);
     }
@@ -806,5 +872,5 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     setActive(true);
     return {render,setActive,get active(){return active},get building(){return active&&buildStarted!==null}};
   }
-  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,buildPark,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
+  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,buildPark,damagedVehicle,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
 });

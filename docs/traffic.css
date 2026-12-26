@@ -201,3 +201,8 @@
 #traffic-pause::before{content:"";width:11px;height:14px;border-inline:3px solid currentColor;box-sizing:border-box}
 #traffic-pause[aria-pressed=true]::before{width:0;height:0;border:0;border-top:7px solid transparent;border-bottom:7px solid transparent;border-left:10px solid currentColor}
 .lab-page.liquid .scene-world,.lab-page.minimal .scene-world{top:46%}
+
+.crash-debris{position:absolute;left:0;top:0;display:block;pointer-events:none;transform-style:preserve-3d;will-change:transform,opacity;border-radius:1px}
+.crash-debris[data-kind=wheel],.crash-debris[data-kind=smoke],.crash-debris[data-kind=dust]{border-radius:50%}
+.crash-debris[data-kind=spark]{box-shadow:0 0 5px #ffae46}
+.scene.traffic-demo:not(.realistic-view) .scene-world{--model-size:1.12}
