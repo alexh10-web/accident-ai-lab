@@ -33,8 +33,8 @@
     const rainFactor=wet?(snow?.64:.80):1;
     const visibilityFactor=clamp(.53+Math.max(0,c.visibility_km)*.117,.53,1);
     const windFactor=1-clamp(c.wind_kmh/200,0,.2);
-    const speed=clamp(rainFactor*visibilityFactor*windFactor*(c.is_night?.92:1),.32,1);
-    const density=clamp((snow?.58:wet?.77:1)*visibilityFactor*(c.is_night?.8:1),.28,1);
+    const speed=clamp(rainFactor*visibilityFactor*windFactor*(c.is_night?.92:1)*(c.has_amenity?.83:1),.28,1);
+    const density=clamp((snow?.58:wet?.77:1)*visibilityFactor*(c.is_night?.8:1)*(c.has_amenity?1.18:1),.28,1.18);
     return {speed,density,gap:12+(1-speed)*20,spawnInterval:3.2/density,snow,wet};
   }
   function signalPhase(time,junction){

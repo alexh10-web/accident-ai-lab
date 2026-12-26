@@ -100,7 +100,7 @@
     for(let i=0;i<actors.length;i++){
       const p=state.poses[i],el=actors[i],e=effects[i];
       el.style.transform=pos(p.x,p.y,p.z)+' rotateZ('+p.angle+'deg) rotateX('+p.pitch+'deg) rotateY('+p.roll+'deg)';
-      el.classList.toggle('crash-wreck',state.after>=0);
+      el.classList.toggle('crash-wreck',(p.damage||0)>=.55);
       e.root.style.transform=pos(p.x,p.y);
       e.shadow.style.opacity=String(Math.max(.12,.48-p.z/190));
       e.shadow.style.transform='scale('+(1+p.z/110)+') rotateZ('+p.angle+'deg)';
@@ -128,7 +128,7 @@
       }
       for(let i=state.particles.length;i<demo.particleNodes.length;i++)demo.particleNodes[i].style.opacity='0';
     }
-    const label='ДТП '+(scenario.id+1)+'/6 · '+scenario.name+' · '+(staticMode?'Кадр': 'Замедление ×1,5');
+    const label='ДТП '+(scenario.id+1)+'/6 · '+scenario.name+' · '+(scenario.intensity<.4?'Лёгкие повреждения':scenario.intensity<.72?'Умеренные повреждения':'Сильные повреждения')+' · '+(staticMode?'Кадр': 'Замедление ×1,5');
     if(status.textContent!==label)status.textContent=label;
     realistic?.render(world,demo,state);
   }
@@ -140,10 +140,11 @@
     if(current.wasPaused!==paused)setPaused(current.wasPaused);else render();
     current.resolve?.(completed);
   }
-  function launchDemo(){
+  function launchDemo({conditions:input=conditions(),score=50}={}){
     if(!crashes||!crashLayer)return Promise.resolve(true);
     finishDemo(false);
-    const scenario=crashes.createScenario(world.cars,conditions(),Math.random,nextScenario++%crashes.PRESETS.length);
+    const selected=crashes.selectScenario(input,score,nextScenario++);
+    const scenario=crashes.createScenario(world.cars,input,Math.random,selected,score);
     return new Promise(resolve=>{
       demo={scenario,elapsed:0,staticMode:reduced.matches,wasPaused:paused,resolve,particleNodes:[],actors:scenario.actors.map(car=>createVehicle(car,crashLayer)),effects:scenario.actors.map(()=>makeEffect())};
       scene.classList.add('traffic-demo');scene.classList.toggle('crash-static',demo.staticMode);

@@ -7,4 +7,9 @@ function predictModel(model,d){
  return 1/(1+Math.exp(-sum));
 }
 if(typeof module!=='undefined')module.exports=predictModel;
-if(typeof window!=='undefined'){let pending;window.accident={predict:async d=>{try{pending??=fetch('./model.json').then(r=>{if(!r.ok)throw Error('Не удалось загрузить модель');return r.json()});return {probability:Math.round(predictModel(await pending,d)*1000)/10};}catch(e){pending=null;throw e;}}};}
+if(typeof window!=='undefined'){let pending;window.accident={predict:async d=>{try{pending??=fetch('./model.json').then(r=>{if(!r.ok)throw Error('Не удалось загрузить модель');return r.json()});const model=await pending;
+ const score=values=>Math.round(predictModel(model,values)*1000)/10;
+ const keys=['has_amenity','has_bump','has_crossing','has_junction','has_signal'];
+ const probability=score(d),baseline=score({...d,...Object.fromEntries(keys.map(k=>[k,false]))});
+ const amenityOff=score({...d,has_amenity:false}),amenityOn=score({...d,has_amenity:true});
+ return {probability,baseline,amenityOff,amenityOn};}catch(e){pending=null;throw e;}}};}
