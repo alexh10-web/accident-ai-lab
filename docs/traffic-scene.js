@@ -12,6 +12,24 @@
   const vehicles=new Map(),people=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const crashLayer=$('crash-layer');
   let paused=reduced.matches,lastTime=0,lastPaint=0,demo=null;
+  const sceneStyle=$('scene-style');
+  let realistic=null;
+  try { realistic=window.AccidentRealistic?.create(scene)||null; }
+  catch(e){ console.warn('Realistic WebGL unavailable:',e); }
+  let preferred='realistic';
+  try{preferred=localStorage.getItem('accident-ai-lab-scene-style')||'realistic'}catch{}
+  function applySceneStyle(value,save=false){
+    const active=!!realistic&&value==='realistic'&&realistic.setActive(true);
+    if(!active)realistic?.setActive(false);
+    if(sceneStyle){
+      sceneStyle.value=active?'realistic':'classic';
+      if(!realistic)sceneStyle.options[0].disabled=true;
+    }
+    if(save)try{localStorage.setItem('accident-ai-lab-scene-style',active?'realistic':'classic')}catch{}
+    return active;
+  }
+  applySceneStyle(preferred);
+
   const carMarkup='<div class="traffic-glow"></div><div class="scene-car traffic-model"><div class="car-body"></div><div class="car-roof"></div><div class="car-glass windshield"></div><div class="car-glass rear-glass"></div><div class="car-window window-left"></div><div class="car-window window-right"></div><div class="car-side left"></div><div class="car-side right"></div><div class="car-end front"></div><div class="car-end rear"></div><i class="wheel w1"></i><i class="wheel w2"></i><i class="wheel w3"></i><i class="wheel w4"></i><div class="traffic-cargo"><i class="cargo-top"></i><i class="cargo-left"></i><i class="cargo-right"></i><i class="cargo-back"></i></div><div class="traffic-lightbar"><i></i><i></i></div><div class="traffic-ladder"></div><div class="traffic-livery"></div></div>';
   const pedestrianMarkup='<i class="person-shadow"></i><div class="person-figure"><i class="person-head"></i><i class="person-coat"></i><i class="person-arm left"></i><i class="person-arm right"></i><i class="person-leg left"></i><i class="person-leg right"></i></div><i class="person-umbrella"></i>';
   function createVehicle(car,parent){
@@ -60,6 +78,7 @@
     const pedestrianText=world.ped?.state==='walking'?' · Пешеходы переходят':world.ped?.state==='waiting'?' · Уступают пешеходам':'';
     const text=weather+' · '+world.cars.length+' '+pluralCars(world.cars.length)+pedestrianText;
     if(status.textContent!==text)status.textContent=text;
+    realistic?.render(world);
   }
   function makeEffect(){
     const node=className=>{const el=document.createElement('div');el.className=className;return el};
@@ -99,6 +118,7 @@
     }
     const label='Демонстрация ДТП · '+(scenario.kind==='collision'?'Столкновение':'Перевороты')+(state.after>=0?' · Возгорание':'');
     if(status.textContent!==label)status.textContent=label;
+    realistic?.render(world,demo,state);
   }
   function finishDemo(){
     if(!demo)return;
@@ -144,6 +164,12 @@
     world.step(Math.min(dt,.05));
     if(t-lastPaint>=16){render();lastPaint=t}
   }
+  const redraw=()=>demo?renderDemo():render();
+  sceneStyle?.addEventListener('change',()=>{applySceneStyle(sceneStyle.value,true);redraw()});
+  scene.addEventListener('realistic-unavailable',()=>{realistic=null;applySceneStyle('classic');redraw()});
+  $('scene-left').addEventListener('click',redraw);
+  $('scene-right').addEventListener('click',redraw);
+  new ResizeObserver(redraw).observe(scene);
   setPaused(paused);
   render();requestAnimationFrame(tick);
 })();
