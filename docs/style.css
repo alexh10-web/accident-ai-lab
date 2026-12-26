@@ -74,3 +74,7 @@ body[data-accent] :focus-visible{outline-color:var(--green)}
 .field input[type=range]::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:1px solid #ffffffaa;box-shadow:0 2px 6px #0003;transition:transform .32s cubic-bezier(.2,1.45,.4,1)}
 .field input[type=range]:active::-moz-range-thumb{transform:scale(1.5,1.25);background:#ffffff80}
 @media(prefers-reduced-motion:reduce){.switchrow input::before,.field input[type=range]::-webkit-slider-thumb,.field input[type=range]::-moz-range-thumb{transition:none!important}}
+
+/* AXI mascot: keep its original colors in every theme. */
+.brand-mascot{display:block;flex:none;width:56px;height:56px;object-fit:contain}
+@media(max-width:480px){.brand-mascot{width:44px;height:44px}}
