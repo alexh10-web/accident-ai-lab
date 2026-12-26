@@ -283,9 +283,9 @@
       const c=world.conditions,key=[c.has_junction,c.has_crossing,c.has_bump,c.has_amenity,c.is_night,c.precip_mm>0,c.temp_c<=0].join(':');
       if(lastEnv!==key){drop(env);env=upload(buildEnvironment(c));lastEnv=key}
       const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,az=(34+angle+18)*RAD,el=48*RAD;
-      const fov=36*RAD,span=Math.max(510,600/(W/H)),distance=(span*.5)/Math.tan(fov/2);
-      const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)+12,Math.cos(az)*distance*Math.cos(el)];
-      vp=multiply(perspective(fov,W/H,.1,2500),lookAt(eye,[0,12,0]));
+      const fov=36*RAD,span=Math.max(600,680/(W/H)),distance=(span*.5)/Math.tan(fov/2);
+      const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)-12,Math.cos(az)*distance*Math.cos(el)];
+      vp=multiply(perspective(fov,W/H,Math.max(30,distance-480),distance+480),lookAt(eye,[0,-12,0]));
       gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uNight,c.is_night?1:0);gl.uniform1f(u.uWet,c.precip_mm>0&&c.temp_c>0?1:0);draw(env);
       const pose=(x,y,z,yaw,pitch=0,roll=0)=>multiply(multiply(multiply(translation(x,y,z),rotationY(-yaw*RAD)),rotationX(pitch*RAD)),rotationZ(roll*RAD));
       if(c.has_signal){
