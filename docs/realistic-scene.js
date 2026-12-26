@@ -200,6 +200,15 @@
   function buildEnvironment(c){
     const g=new Mesh(),grass=c.temp_c<=0&&c.precip_mm>0?color('#d5dedb'):C.grass,road=c.precip_mm>0?mix(C.asphalt,color('#344148'),.30):C.asphalt;
     g.flat(0,0,ROAD_SPAN,ROAD_SPAN,0,grass,M.grass);
+    if(c.has_amenity){
+      const paving=color('#666e72');
+      for(const sx of [-1,1])for(const sz of [-1,1]){
+        g.flat(sx*244,sz*244,318,318,.032,paving,M.matte);
+        // Footpaths and narrow pedestrian alleys behind the rows of shops.
+        g.flat(sx*189,sz*245,7,310,.047,color('#92999a'));
+        g.flat(sx*245,sz*189,310,7,.047,color('#92999a'));
+      }
+    }
     g.flat(0,0,132,ROAD_SPAN,.10,road,M.road);
     if(c.has_junction){g.flat(-WORLD_EDGE/2-33,0,WORLD_EDGE-66,132,.12,road,M.road);g.flat(WORLD_EDGE/2+33,0,WORLD_EDGE-66,132,.12,road,M.road);}
     const sidewalk=(x,z,w,l)=>{g.box(x,1.05,z,w,1.9,l,C.concrete,M.matte);for(let t=-l/2+12;t<l/2;t+=18)g.flat(x,z+t,w,.26,2.04,color('#888e88'));for(let t=-w/2+10;t<w/2;t+=18)g.flat(x+t,z,.26,l,2.05,color('#888e88'));};
@@ -227,9 +236,9 @@
       for(let i=0;i<5;i++){const a=seed+i*2.39;g.ellipsoid(x+Math.cos(a)*6,23+(i%3)*3,z+Math.sin(a)*6,10,11,10,shades[i%3],M.grass,12,7)}
     }
     const trees=c.has_junction?[[-174,154],[166,-157],[166,160],[-169,-171]]:[[-161,-151],[153,-145],[-167,151],[155,148],[151,16]];
-    trees.forEach(([x,z],i)=>{if(!c.has_amenity)tree(x,z,i+.3);else tree(x*1.35,z*1.35,i+.3)});
+    trees.forEach(([x,z],i)=>{if(!c.has_amenity)tree(x,z,i+.3);else tree(x*2.7,z*2.7,i+.3)});
     for(const side of [-1,1])for(let n=0;n<4;n++){
-      const d=285+n*179;
+      const d=(c.has_amenity?485:285)+n*179;
       tree(side*112,d,1+n);tree(side*112,-d,2+n);
       if(c.has_junction){tree(d,side*114,3+n);tree(-d,side*114,4+n);}
     }
@@ -245,11 +254,23 @@
   }
   // Four independent sites use local coordinates, with their facades oriented to the road.
   const CITY=[
-    {x:-140,z:-143,yaw:0,w:86,l:65,h:34,name:'10Б IT класс',wall:'#c0b9a7',neon:'#8df8ff'},
-    {x:142,z:-143,yaw:0,w:81,l:65,h:52,name:'HOTEL',wall:'#929fa8',neon:'#f9a0ff'},
-    {x:-140,z:143,yaw:180,w:86,l:65,h:31,name:'MARKET',wall:'#a6af9d',neon:'#a3ffc0'},
-    {x:142,z:143,yaw:180,w:83,l:65,h:46,name:'CITY',wall:'#b5a99e',neon:'#ffbf88'}
+    {x:-132,z:-132,yaw:0,w:78,l:63,h:34,name:'10Б IT класс',wall:'#c0b9a7',neon:'#8df8ff'},
+    {x:132,z:-132,yaw:0,w:78,l:63,h:52,name:'HOTEL',wall:'#929fa8',neon:'#f9a0ff'},
+    {x:-132,z:132,yaw:180,w:78,l:63,h:31,name:'MARKET',wall:'#a6af9d',neon:'#a3ffc0'},
+    {x:132,z:132,yaw:180,w:78,l:63,h:46,name:'CITY',wall:'#b5a99e',neon:'#ffbf88'}
   ];
+  const shops=['CAFE','METRO','HOTEL','MARKET','CITY','MART','CAFE','HOTEL'];
+  const districtTint=(x,z)=>x<0?(z<0?'#84f7ff':'#83ffbd'):(z<0?'#ff8cec':'#ffc17b');
+  // Continuous street walls: two more properties per corner and street direction.
+  for(const sx of [-1,1])for(const sz of [-1,1])for(let row=1;row<=2;row++){
+    const d=132+row*94;
+    const i=(sx>0?4:0)+(sz>0?2:0)+row-1;
+    const config={w:77,l:64,h:34+((i*3+row*5)%4)*8,name:shops[i],wall:['#9da6b6','#b1a99e','#a6b0ad','#8992a3'][i%4],outer:true};
+    CITY.push({...config,x:sx*132,z:sz*d,yaw:sx<0?90:-90,neon:districtTint(sx,sz)});
+    CITY.push({...config,x:sx*d,z:sz*132,yaw:sz<0?0:180,neon:districtTint(sx,sz),name:shops[(i+3)%shops.length],h:30+((i+row)%4)*10});
+  }
+  // Inner buildings fill the depth of each block without covering the road.
+  for(const sx of [-1,1])for(const sz of [-1,1])CITY.push({x:sx*232,z:sz*232,yaw:sz<0?0:180,w:84,l:81,h:58+(sx===sz?12:0),name:'CITY',wall:'#9099a6',neon:districtTint(sx,sz),outer:true,inner:true});
   const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
   const stage=(t,a,b)=>smooth((t-a)/(b-a));
   function constructionState(t){
@@ -257,7 +278,7 @@
     return {t,foundation:stage(t,.35,.9),scaffold:stage(t,.6,1.45)*(1-stage(t,3.8,4.55)),walls:stage(t,1.05,3.02),roof:stage(t,2.85,3.35),signs:stage(t,3.25,3.75),neon:stage(t,3.45,3.95),workers:t<4.96};
   }
   function cityParts(b){
-    const base=new Mesh(),walls=new Mesh(),roof=new Mesh(),signs=new Mesh(),frame=new Mesh(),decks=new Mesh();
+    const base=new Mesh(),walls=new Mesh(),roof=new Mesh(),signs=new Mesh(),nightWindows=new Mesh(),frame=new Mesh(),decks=new Mesh();
     const W=b.w,L=b.l,H=b.h,f=L/2,wall=color(b.wall),dark=color('#454f55'),trim=color('#64787d'),glass=color('#415a6c'),glow=color(b.neon);
     base.box(0,.64,0,W+9,1.28,L+11,color('#a9a69c'));base.box(0,1.5,0,W+3,1.8,L+3,color('#787f80'));
     walls.box(0,H/2,0,W,H,L,wall,M.matte);
@@ -279,7 +300,24 @@
     facadeText(signs,b.name,0,sy,f+3.1,glow);
     signs.box(0,sy-5.25,f+3.0,W-6,.95,.8,glow,M.emissive);
     signs.box(0,H+2.6,f+2.95,W+4,.85,.85,glow,M.emissive);signs.box(0,H+2.6,-f-2.95,W+4,.85,.85,glow,M.emissive);
+    // Glazed retail frontage and ribbon lighting along the first floor and canopy.
+    for(let dx=-W/2+8;dx<W/2-5;dx+=12){
+      signs.box(dx,7,f+1.35,9.5,10,1.3,glass,M.glass);
+      signs.box(dx,12.5,f+2.01,10,.72,.7,glow,M.emissive);
+      signs.box(dx-5.0,7,f+2.04,.62,10.8,.7,glow,M.emissive);
+      nightWindows.box(dx,7,f+2.04,8.35,8.7,.1,mix(glow,color('#182a39'),.36),M.emissive);
+      for(let y=21;y<H-13;y+=13)if(Math.round(dx+y+b.x+b.z)%3!==0)
+        nightWindows.box(dx,y,f+1.2,6.8,6.0,.22,mix(glow,color('#6f8196'),.54),M.emissive);
+    }
+    signs.box(0,15,f+3.8,W-1,1.6,6.2,dark);
+    signs.box(0,15,f+7.05,W-1,.9,.65,glow,M.emissive);
     for(const side of [-1,1]){
+      signs.box(side*(W/2+.92),15,0,1.1,.9,L-2,glow,M.emissive);
+      signs.box(side*(W/2+.8),H/2,f*.18,1.4,H-6,1.5,glow,M.emissive);
+      for(let z=-f+8;z<f-6;z+=13){
+        signs.box(side*(W/2+.6),7,z,1.1,10,10,glass,M.glass);
+        nightWindows.box(side*(W/2+1.26),7,z,.14,8.25,8.15,mix(glow,color('#182a39'),.43),M.emissive);
+      }
       signs.box(side*(W/2+.65),H-3,0,1.0,.95,L-2,glow,M.emissive);
       signs.box(side*(W/2-5),7,f+1.6,.8,11,.9,glow,M.emissive);
     }
@@ -311,7 +349,13 @@
       for(const side of [-1,1])frame.cylinder(end*(outer-3)+side*2.7,(H+7)/2,front+4,.55,H+7,steel,M.metal,'y',8);
       for(let y=2;y<H+7;y+=3.5)frame.box(end*(outer-3),y,front+4,5.5,.65,.68,steel,M.metal);
     }
-    return {base,walls,roof,signs,frame,decks};
+    if(b.h>46){
+      signs.box(0,H+8,f-4,38,10,1.8,dark);
+      facadeText(signs,b.name,0,H+8,f-2.95,glow);
+      signs.box(0,H+13,f-2.9,39,.8,.8,glow,M.emissive);
+      signs.box(0,H+3.3,f-4,3,7,3,C.metal,M.metal);
+    }
+    return {base,walls,roof,signs,nightWindows,frame,decks};
   }
   function beam(g,a,b,width,co){
     const along=norm(sub(b,a)),side=norm(cross(along,Math.abs(along[1])>.9?[1,0,0]:[0,1,0])),up=cross(along,side);
@@ -388,11 +432,49 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     }
     vec3 neonLight(vec3 position,vec3 tint,vec3 n,vec3 view,vec3 base){
       vec3 delta=position-vWorld;float d=length(delta);vec3 L=delta/max(d,.01);
-      float falloff=1./(1.+d*d*.00025);
-      float specular=pow(max(0.,dot(n,normalize(L+view))),17.);
+      float falloff=1./(1.+d*d*.00034);
+      float rough=pow(max(0.,dot(n,normalize(L+view))),vMat>2.5?19.:10.);
       float hemi=max(0.,dot(n,L));
       float road=vMat>.5&&vMat<1.5?1.:0.;
-      return tint*falloff*(base*(hemi*.88+.085)+specular*(.20+uWet*.40)+road*.035);
+      float car=vMat>2.5&&vMat<4.5?1.:0.;
+      return tint*falloff*(base*(hemi*.90+.10)+rough*(.14+uWet*.37+car*.42)+road*.047);
+    }
+    vec3 districtColor(float x,float z){
+      return x<0. ? (z<0.?vec3(.20,.80,1.):vec3(.22,1.,.55)) : (z<0.?vec3(1.,.23,.83):vec3(1.,.49,.14));
+    }
+    float nearestShop(float along){
+      return (along<0.?-1.:1.)*clamp(132.+94.*floor((abs(along)-132.)/94.+.5),132.,320.);
+    }
+    vec3 avenueGlow(bool horizontal,vec3 n,vec3 view,vec3 base){
+      float along=horizontal?vWorld.x:vWorld.z;
+      float across=horizontal?vWorld.z:vWorld.x;
+      float at=nearestShop(along);
+      vec3 sum=vec3(0.);
+      for(int i=0;i<2;i++){
+        float side=i==0?-1.:1.;
+        vec3 pos=horizontal?vec3(at,15.,side*98.):vec3(side*98.,15.,at);
+        vec3 tint=districtColor(pos.x,pos.z);
+        vec3 lamp=neonLight(pos,tint,n,view,base);
+        if(abs(along)<116.){
+          vec3 neg=horizontal?vec3(-132.,15.,side*98.):vec3(side*98.,15.,-132.);
+          vec3 posi=horizontal?vec3(132.,15.,side*98.):vec3(side*98.,15.,132.);
+          vec3 negTint=districtColor(neg.x,neg.z),posTint=districtColor(posi.x,posi.z);
+          float blend=smoothstep(-116.,116.,along);
+          lamp=mix(neonLight(neg,negTint,n,view,base),neonLight(posi,posTint,n,view,base),blend);
+          tint=mix(negTint,posTint,blend);
+        }
+        sum+=lamp;
+        // Long, diffused sidewalk spill from windows stretching along the building.
+        float distanceAcross=abs(across-side*98.);
+        float district=1.-smoothstep(335.,430.,abs(along));
+        float spill=exp(-distanceAcross*.021)*district;
+        float onRoad=vMat>.5&&vMat<1.5?1.:0.;
+        float reflective=vMat>2.5&&vMat<4.5?1.:0.;
+        float streak=.65+.35*noise(floor(vec2(along*.13,across*.42)));
+        float pavement=(.095+uWet*.17)*onRoad*streak;
+        sum+=tint*spill*(pavement+reflective*.115+max(n.y,0.)*.03);
+      }
+      return sum;
     }
     void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-.55,.86,.46));vec3 view=normalize(uEye-vWorld);
       vec3 base=vColor;float grain=noise(floor(vWorld.xz*1.5))-0.5;
@@ -422,15 +504,72 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
         shaded+=lamps*uNight;
       }
       if(uNeon>.001){
-        // Sign fixtures facing the street, with colored bounce lighting on the environment and vehicles.
-        vec3 glow=neonLight(vec3(-140.,18.,-108.),vec3(.30,.87,1.),n,view,base)
-          +neonLight(vec3(142.,24.,-108.),vec3(1.,.34,.83),n,view,base)
-          +neonLight(vec3(-140.,16.,108.),vec3(.32,1.,.62),n,view,base)
-          +neonLight(vec3(142.,21.,108.),vec3(1.,.53,.22),n,view,base);
-        shaded+=glow*uNeon*(.19+.81*uNight);
+        vec3 glow=avenueGlow(false,n,view,base);
+        if(uJunction>.5)glow+=avenueGlow(true,n,view,base);
+        shaded+=glow*uNeon*(.16+.84*uNight);
       }
       gl_FragColor=vec4(clamp(shaded,0.,1.),uAlpha);}
   `;
+  const BLOOM_VS=`attribute vec2 aScreen;varying vec2 vUV;
+    void main(){vUV=aScreen*.5+.5;gl_Position=vec4(aScreen,0.,1.);}`;
+  const BLOOM_FS=`precision mediump float;varying vec2 vUV;
+    uniform sampler2D uScene;uniform vec2 uPixel;uniform float uGlow;
+    vec3 bright(vec2 p){
+      vec3 c=texture2D(uScene,clamp(p,vec2(0.),vec2(1.))).rgb;
+      float m=max(c.r,max(c.g,c.b));float l=dot(c,vec3(.2126,.7152,.0722));
+      return c*smoothstep(.57,.96,m)*(.48+.52*l);
+    }
+    void main(){
+      vec4 c=texture2D(uScene,vUV);vec2 d=uPixel*3.;
+      vec3 blur=bright(vUV)*.08;
+      blur+=(bright(vUV+vec2(d.x,0.))+bright(vUV-vec2(d.x,0.))+bright(vUV+vec2(0.,d.y))+bright(vUV-vec2(0.,d.y)))*.095;
+      blur+=(bright(vUV+d)+bright(vUV-d)+bright(vUV+vec2(d.x,-d.y))+bright(vUV+vec2(-d.x,d.y)))*.06;
+      d*=2.6;
+      blur+=(bright(vUV+vec2(d.x,0.))+bright(vUV-vec2(d.x,0.))+bright(vUV+vec2(0.,d.y))+bright(vUV-vec2(0.,d.y)))*.055;
+      vec3 rgb=1.-(1.-c.rgb)*(1.-clamp(blur*uGlow,0.,.9));
+      gl_FragColor=vec4(rgb,c.a);
+    }`;
+  function createBloom(gl,makeShader,mainProgram,attributes){
+    if(typeof gl.FRAMEBUFFER_COMPLETE!=='number')return null;
+    let program,quad,fb,tex,depth,w=0,h=0,valid=false;
+    try{
+      program=gl.createProgram();gl.attachShader(program,makeShader(gl.VERTEX_SHADER,BLOOM_VS));gl.attachShader(program,makeShader(gl.FRAGMENT_SHADER,BLOOM_FS));gl.linkProgram(program);
+      if(!gl.getProgramParameter(program,gl.LINK_STATUS))return null;
+      quad=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+      fb=gl.createFramebuffer();tex=gl.createTexture();depth=gl.createRenderbuffer();
+    }catch(_){return null}
+    const screen=gl.getAttribLocation(program,'aScreen'),sceneLoc=gl.getUniformLocation(program,'uScene'),pixel=gl.getUniformLocation(program,'uPixel'),glow=gl.getUniformLocation(program,'uGlow');
+    return {
+      begin(W,H){
+        if(W!==w||H!==h){
+          w=W;h=H;valid=false;
+          try{
+            gl.bindTexture(gl.TEXTURE_2D,tex);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+            gl.bindRenderbuffer(gl.RENDERBUFFER,depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+            gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depth);
+            valid=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+          }catch(_){valid=false}
+        }
+        gl.bindTexture(gl.TEXTURE_2D,null);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,valid?fb:null);
+        return valid;
+      },
+      finish(intensity){
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+        gl.viewport(0,0,w,h);gl.disable(gl.DEPTH_TEST);gl.disable(gl.BLEND);
+        gl.useProgram(program);for(const loc of attributes)if(loc>=0)gl.disableVertexAttribArray(loc);
+        gl.bindBuffer(gl.ARRAY_BUFFER,quad);gl.enableVertexAttribArray(screen);gl.vertexAttribPointer(screen,2,gl.FLOAT,false,0,0);
+        gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(sceneLoc,0);
+        gl.uniform2f(pixel,1/w,1/h);gl.uniform1f(glow,intensity);
+        gl.drawArrays(gl.TRIANGLE_STRIP,0,4);gl.disableVertexAttribArray(screen);gl.bindTexture(gl.TEXTURE_2D,null);
+        gl.useProgram(mainProgram);gl.enable(gl.DEPTH_TEST);gl.enable(gl.BLEND);gl.depthMask(true);
+      }
+    };
+  }
   function create(scene){
     const canvas=document.createElement('canvas');canvas.className='realistic-canvas';canvas.setAttribute('aria-hidden','true');
     const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,premultipliedAlpha:false,preserveDrawingBuffer:false});
@@ -441,6 +580,7 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     gl.useProgram(program);const att=['aPos','aNormal','aColor','aMat'].map(k=>gl.getAttribLocation(program,k));
     const u=Object.fromEntries(['uModel','uVP','uEye','uNight','uWet','uAlpha','uJunction','uNeon'].map(k=>[k,gl.getUniformLocation(program,k)]));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    const bloom=createBloom(gl,makeShader,program,att);
     const upload=g=>{let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.data),gl.STATIC_DRAW);return {buffer:b,count:g.data.length/10}};
     const drop=m=>m&&gl.deleteBuffer(m.buffer);
     const draw=(m,matrix=identity(),alpha=1)=>{if(!m||!m.count)return;gl.bindBuffer(gl.ARRAY_BUFFER,m.buffer);for(let i=0;i<4;i++){gl.enableVertexAttribArray(att[i]);gl.vertexAttribPointer(att[i],i===3?1:3,gl.FLOAT,false,40,[0,12,24,36][i])}gl.uniformMatrix4fv(u.uModel,false,matrix);gl.uniform1f(u.uAlpha,alpha);gl.drawArrays(gl.TRIANGLES,0,m.count)};
@@ -452,18 +592,18 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     const worker=Object.fromEntries(Object.entries(workerParts()).map(([k,g])=>[k,upload(g)]));
     let amenity=false,buildStarted=null;
     const duration=5000;
-    function drawCity(anim){
+    function drawCity(anim,night){
       for(const {b,mesh} of sites){
         const root=multiply(translation(b.x,0,b.z),rotationY(b.yaw*RAD));
         const part=(name,transform=identity(),alpha=1)=>draw(mesh[name],multiply(root,transform),alpha);
         if(anim.foundation>0)part('base',scale(anim.foundation,1,anim.foundation));
         if(anim.walls>0)part('walls',scale(1,anim.walls,1));
         if(anim.roof>0)part('roof',translation(0,(1-anim.roof)*6,0),anim.roof);
-        if(anim.signs>0)part('signs',identity(),anim.signs);
+        if(anim.signs>0){part('signs',identity(),anim.signs);if(night&&anim.neon>0)part('nightWindows',identity(),anim.neon);}
         if(anim.scaffold>.001){
           part('decks',scale(1,anim.scaffold,1));part('frame',scale(1,anim.scaffold,1));
         }
-        if(anim.workers)for(let i=0;i<4;i++){
+        if(anim.workers)for(let i=0;i<(b.outer?(b.inner?0:1):4);i++){
           const work=workerPose(b,i,anim.t);
           if(!work)continue;
           // Feet follow the rising/folding scaffold so workers never hang in the air.
@@ -489,7 +629,6 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       const rect=scene.getBoundingClientRect();if(rect.width<2||rect.height<2)return;
       const dpr=Math.min(window.devicePixelRatio||1,1.8),W=Math.round(rect.width*dpr),H=Math.round(rect.height*dpr);
       if(W!==lastW||H!==lastH){lastW=canvas.width=W;lastH=canvas.height=H}
-      gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       const c=world.conditions,key=[c.has_junction,c.has_crossing,c.has_bump,c.has_amenity,c.is_night,c.precip_mm>0,c.temp_c<=0].join(':');
       if(!!c.has_amenity!==amenity){
         amenity=!!c.has_amenity;
@@ -498,13 +637,15 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       const elapsed=buildStarted===null?5:clamp((now-buildStarted)/1000,0,5);
       if(elapsed>=5)buildStarted=null;
       const anim=amenity?constructionState(elapsed):null;
+      const useBloom=!!(bloom&&c.is_night&&anim?.neon>.01&&bloom.begin(W,H));
+      gl.useProgram(program);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(lastEnv!==key){drop(env);env=upload(buildEnvironment(c));lastEnv=key}
       const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,az=(14+angle+18)*RAD,el=53*RAD;
       const fov=36*RAD,span=Math.max(465,500/(W/H)),distance=(span*.5)/Math.tan(fov/2);
       const eye=[Math.sin(az)*distance*Math.cos(el),distance*Math.sin(el)+9,Math.cos(az)*distance*Math.cos(el)];
       vp=multiply(perspective(fov,W/H,Math.max(35,distance*.25),distance+1800),lookAt(eye,[0,9,0]));
       gl.uniformMatrix4fv(u.uVP,false,vp);gl.uniform3fv(u.uEye,eye);gl.uniform1f(u.uNight,c.is_night?1:0);gl.uniform1f(u.uWet,c.precip_mm>0&&c.temp_c>0?1:0);gl.uniform1f(u.uJunction,c.has_junction?1:0);gl.uniform1f(u.uNeon,anim?.neon||0);draw(env);
-      if(anim)drawCity(anim);
+      if(anim)drawCity(anim,c.is_night);
       const pose=(x,y,z,yaw,pitch=0,roll=0)=>multiply(multiply(multiply(translation(x,y,z),rotationY(-yaw*RAD)),rotationX(pitch*RAD)),rotationZ(roll*RAD));
       if(c.has_signal){
         const light=world.light(),phase=window.AccidentTraffic.signalPhase(world.time,c.has_junction);
@@ -529,11 +670,12 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
           const f=((state.after+i*.31)%2.1)/2.1;draw(smokeMesh,multiply(translation(p.x-210+f*10,13+f*52,p.y-210+Math.cos(i)*f*5),scale(4+f*7,4+f*7,4+f*7)),state.smoke*(1-f)*.39);
         }}gl.depthMask(true);
       }
+      if(useBloom)bloom.finish(.72*anim.neon);
     }
     function setActive(value){active=!!value&&!lost;scene.classList.toggle('realistic-view',active);canvas.hidden=!active;focus.hidden=!active;return active}
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;setActive(false);scene.dispatchEvent(new CustomEvent('realistic-unavailable'))});
     setActive(true);
     return {render,setActive,get active(){return active},get building(){return active&&buildStarted!==null}};
   }
-  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,PROFILES,Mesh};
+  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
 });
