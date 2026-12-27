@@ -1118,7 +1118,8 @@ varying vec3 vWorld,vNormal,vColor,vLocal;varying float vMat;
     }
     function render(world,demo=null,state=null,now=performance.now()){
       if(!active||lost)return;
-      const rect=scene.getBoundingClientRect();if(rect.width<2||rect.height<2)return;
+      // Layout pixels stay stable during the FLIP transition (transforms must not resize the GPU buffer).
+      const rect={width:scene.clientWidth,height:scene.clientHeight};if(rect.width<2||rect.height<2)return;
       if(lastRender&&now-lastRender<250){
         if(now-lastRender>(mobile?47:35)){slowFrames++;fastFrames=0;}else if(now-lastRender<(mobile?39:23)){fastFrames++;slowFrames=Math.max(0,slowFrames-1);}
         if(slowFrames>14){renderScale=Math.max(.68,renderScale-.12);slowFrames=0;}

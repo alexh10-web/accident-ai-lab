@@ -62,3 +62,19 @@
 .scene.cinema-preview:not(.realistic-view) .scene-world{background-color:#33584c}
 .scene.cinema-preview:not(.realistic-view) .scene-crossroad,.scene.cinema-preview:not(.realistic-view) .scene-cafe,.scene.cinema-preview:not(.realistic-view) .scene-signal{display:block}
 @media(max-width:480px){.scene-quick{top:7px;right:7px}.scene-quick button{min-height:30px;font-size:10px;padding:5px 8px}}
+
+/* Black by default, while the existing appearance options and light switch
+   remain available. No colored page gradient behind the cinematic scene. */
+html:has(body.lab-page.dark){background:#000;color-scheme:dark}
+html:has(body.lab-page:not(.dark)){background:#edf3ef;color-scheme:light}
+body.lab-page.dark:not(.custom-theme){background:#000;color:#edf2f2;--card:rgba(20,22,25,.90);--line:#ffffff1a;--muted:#a9afb3;--glass-edge:#ffffff20;--glass-shadow:0 12px 40px #0008;--surface-secondary:#ffffff0b;--control-line:#ffffff24}
+.lab-page.liquid.dark:not(.custom-theme) .dial::before,.lab-page.liquid.dark:not(.custom-theme) #appearance-dialog{background:#191c20}
+.lab-page.dark:not(.custom-theme) .ambient{display:none}
+.cinema-veil{position:absolute;inset:0;z-index:10;pointer-events:none;background:#070a0d;opacity:0;border-radius:inherit}
+.lab-page.cinema-transitioning{overflow-x:hidden}
+.lab-page.cinema-transitioning .scene-card{position:relative;z-index:30;overflow:visible;backdrop-filter:none;-webkit-backdrop-filter:none}
+.lab-page.cinema-transitioning .lab-visual{z-index:30}
+.lab-page.cinema-transitioning .scene{z-index:31;pointer-events:none;will-change:transform;transition:none}
+.lab-page.cinema-transitioning .cinema-overlay button{pointer-events:none}
+.lab-page.cinema-transitioning .lab-header{z-index:40}
+@media(prefers-reduced-motion:reduce){.lab-page.cinema-transitioning .scene{will-change:auto}}
