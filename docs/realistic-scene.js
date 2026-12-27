@@ -12,7 +12,7 @@
   const color=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   const C={black:color('#202529'),rubber:color('#171b1d'),metal:color('#a9b0b4'),chrome:color('#d0d5d7'),glass:color('#293e4a'),head:color('#e9f4f4'),tail:color('#b12c2b'),asphalt:color('#4a5053'),grass:color('#708d52'),concrete:color('#babbb2'),curb:color('#d1d1c9'),white:color('#eff1e9'),roof:color('#4b5155')};
-  const M={matte:0,road:1,grass:2,paint:3,glass:4,emissive:5,metal:6,concrete:7,wall:8,shadow:9};
+  const M={matte:0,road:1,grass:2,paint:3,glass:4,emissive:5,metal:6,concrete:7,wall:8,shadow:9,beam:10};
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const norm=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)};
@@ -841,6 +841,12 @@ varying vec3 vWorld,vNormal,vColor,vLocal;varying float vMat;
       return sum;
     }
     void main(){
+      if(vMat>9.5){
+        float h=clamp(vLocal.y/32.,0.,1.);
+        float facing=abs(dot(normalize(vNormal),normalize(uEye-vWorld)));
+        float light=sin(h*3.14159265)*(.34+.66*facing);
+        gl_FragColor=vec4(1.,.79,.49,light*uAlpha);return;
+      }
       if(vMat>8.5){
         vec2 q=abs(vLocal.xz);
         float edge=length(max(q-vec2(.36,.58),vec2(0.))/vec2(.64,.42));
@@ -1100,6 +1106,12 @@ varying vec3 vWorld,vNormal,vColor,vLocal;varying float vMat;
     }
     const sg=new Mesh();sg.flat(0,0,2,2,.02,color('#151e20'),M.shadow);const shadow=upload(sg);
     const fireG=new Mesh();fireG.ellipsoid(0,0,0,1,1,1,color('#ff8737'),M.emissive,12,8);const fireMesh=upload(fireG);
+    const coneG=new Mesh();
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI/6,b=(i+1)*Math.PI/6;
+      coneG.tri([0,32,0],[24*Math.cos(a),.8,24*Math.sin(a)],[24*Math.cos(b),.8,24*Math.sin(b)],color('#ffd69b'),M.beam);
+    }
+    const lampBeam=upload(coneG);
     const smokeG=new Mesh();smokeG.ellipsoid(0,0,0,1,1,1,color('#555b5e'),M.matte,12,8);const smokeMesh=upload(smokeG);
     function getMesh(map,key,factory){
       if(!map.has(key)){map.set(key,upload(factory()));if(map.size>quality.cache){const k=map.keys().next().value;drop(map.get(k));map.delete(k)}}return map.get(key);
@@ -1184,6 +1196,16 @@ varying vec3 vWorld,vNormal,vColor,vLocal;varying float vMat;
         if(state.fire>.08)for(const e of demo.scenario.events){const age=state.t-e.time;if(age<0||!e.fire)continue;
           for(let i=0;i<4;i++){const a=i*2.4+age*3,heat=e.fire*(.8+.2*Math.sin(age*12+i));
             draw(fireMesh,multiply(translation(e.x-210+Math.sin(a)*3,3+heat*(8+i*2),e.y-210+Math.cos(a)*3),scale(3.2*heat,8*heat,3.2*heat)),.70);}
+        }
+        gl.depthMask(true);
+      }
+      if(c.is_night){
+        const air=clamp(1-(c.visibility_km??10)/10);
+        const strength=.035+.09*air+(director?.zoom ? .035 : 0)+(c.precip_mm>0?.025:0);
+        gl.depthMask(false);
+        for(const z of [-316,-116,116,316])for(const x of [-75,75]){
+          if(visibleSphere(planes,[x,16,z],32))draw(lampBeam,translation(x,0,z),strength);
+          if(c.has_junction&&visibleSphere(planes,[z,16,x],32))draw(lampBeam,translation(z,0,x),strength);
         }
         gl.depthMask(true);
       }
