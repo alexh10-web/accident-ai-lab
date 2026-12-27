@@ -176,7 +176,8 @@
     if(document.hidden||scene.getClientRects().length===0)return;
     if(demo){
       if(paused&&!demo.staticMode)return;
-      demo.elapsed+=Math.min(dt,.10)/(demo.staticMode?1:demo.scenario.slow);
+      // Physics frames are precomputed, so low rendering FPS must not extend playback.
+      demo.elapsed+=dt/(demo.staticMode?1:demo.scenario.slow);
       if(demo.elapsed>=(demo.staticMode?1.4:demo.scenario.duration)){finishDemo(true);return}
       if(t-lastPaint>=16){renderDemo();lastPaint=t}
       return;
