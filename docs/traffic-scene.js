@@ -9,6 +9,9 @@
     return Object.fromEntries(ids.map(id=>{const el=$(id);return [id,el.type==='checkbox'?el.checked:Number(el.value)]}));
   }
   const world=new api.TrafficWorld(conditions());
+  const preview=new api.TrafficWorld({...conditions(),is_night:true,has_amenity:true,has_junction:true,has_signal:true,has_crossing:true,precip_mm:12,visibility_km:12});
+  let previewing=false;
+  const shown=()=>previewing?preview:world;
   const vehicles=new Map(),people=new Map(),reduced=matchMedia('(prefers-reduced-motion: reduce)');
   const crashLayer=$('crash-layer');
   let paused=reduced.matches,lastTime=0,lastPaint=0,demo=null,nextScenario=0;
@@ -21,7 +24,7 @@
   function applySceneStyle(value,save=false){
     const active=!!realistic&&value==='realistic'&&realistic.setActive(true);
     if(!active)realistic?.setActive(false);
-    world.setViewMargin(active?(realistic.quality?.margin??580):0);
+    for(const w of [world,preview])w.setViewMargin(active?(realistic.quality?.margin??580):0);
     if(sceneStyle){
       sceneStyle.value=active?'realistic':'classic';
       if(!realistic)sceneStyle.options[0].disabled=true;
@@ -70,6 +73,7 @@
     for(const [id,el] of map)if(!ids.has(id)){el.remove();map.delete(id)}
   }
   function render(){
+    const world=shown();
     const central=world.cars.filter(c=>c.s>=-c.length/2&&c.s<=api.SIZE+c.length/2);
     if(!realistic?.active)for(const car of central)vehicle(car);
     prune(vehicles,new Set(realistic?.active?[]:central.map(c=>c.id)));
@@ -157,7 +161,18 @@
       lastTime=0;renderDemo();
     });
   }
-  window.AccidentTrafficDemo={play:launchDemo,cancel:()=>finishDemo(false)};
+  window.AccidentTrafficDemo={play:launchDemo,cancel:()=>finishDemo(false),
+    setPreview(value){previewing=!!value;lastTime=0;requestRedraw();},
+    setDirector(value){
+      realistic?.setDirector(value);
+      if(!realistic?.active&&previewing&&value){
+        const w=$('scene-world');w.style.setProperty('--angle',(-18+value.yaw)+'deg');w.style.setProperty('--orbit-tilt',(48-value.tilt*.65)+'deg');w.style.setProperty('--orbit-zoom',String(value.zoom));
+      }
+      if(!value&&camera){const q=camera.state,w=$('scene-world');w.style.setProperty('--angle',(-18+q.yaw)+'deg');w.style.setProperty('--orbit-tilt',Math.max(17,Math.min(70,48-q.tilt))+'deg');w.style.setProperty('--orbit-zoom',String(q.zoom));}
+      if(!previewing||reduced.matches)requestRedraw();
+    },
+    setRisk(value){realistic?.setRisk(value);requestRedraw();}
+  };
   function pluralCars(n){const k=n%10,m=n%100;return m>=11&&m<=14?'машин':k===1?'машина':k>=2&&k<=4?'машины':'машин'}
   function setPaused(value){
     paused=value;scene.classList.toggle('traffic-paused',paused);
@@ -190,9 +205,9 @@
       if(t-lastPaint>=frameInterval()){renderDemo();lastPaint=t}
       return;
     }
-    if(paused){if(realistic?.building&&t-lastPaint>=frameInterval()){render();lastPaint=t}return;}
+    if(paused&&!previewing){if(realistic?.building&&t-lastPaint>=frameInterval()){render();lastPaint=t}return;}
     const pace=realistic?.active?2.1:1;
-    let elapsed=Math.min(dt,.05)*pace;while(elapsed>0){const step=Math.min(elapsed,.05);world.step(step);elapsed-=step;}
+    let elapsed=Math.min(dt,.05)*pace;while(elapsed>0){const step=Math.min(elapsed,.05);shown().step(step);elapsed-=step;}
     if(t-lastPaint>=frameInterval()){render();lastPaint=t}
   }
   const redraw=()=>demo?renderDemo():render();
@@ -215,5 +230,6 @@
   setPaused(paused);
   render();requestAnimationFrame(tick);
 })();
+
 
 

@@ -25,7 +25,7 @@
     const position=e=>({x:e.clientX,y:e.clientY});
     const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
     scene.addEventListener('pointerdown',e=>{
-      if(e.pointerType==='mouse'&&e.button!==0)return;
+      if(scene.classList.contains?.('cinema-preview')||(e.pointerType==='mouse'&&e.button!==0))return;
       pointers.set(e.pointerId,position(e));scene.setPointerCapture?.(e.pointerId);
       scene.classList.add('orbit-dragging');
       if(e.pointerType==='mouse')scene.focus({preventScroll:true});
@@ -42,10 +42,12 @@
     const release=e=>{pointers.delete(e.pointerId);if(!pointers.size)scene.classList.remove('orbit-dragging');};
     for(const ev of ['pointerup','pointercancel','lostpointercapture'])scene.addEventListener(ev,release);
     scene.addEventListener('wheel',e=>{
+      if(scene.classList.contains?.('cinema-preview'))return;
       e.preventDefault();const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?scene.clientHeight:1);
       update({zoom:Math.exp(-clamp(delta,-400,400)*.0015)});
     },{passive:false});
     scene.addEventListener('keydown',e=>{
+      if(scene.classList.contains?.('cinema-preview'))return;
       const key=e.key,actions={ArrowLeft:{yaw:-10},ArrowRight:{yaw:10},ArrowUp:{tilt:6},ArrowDown:{tilt:-6},'+':{zoom:1.12},'=':{zoom:1.12},'-':{zoom:1/1.12},Home:{reset:true}};
       if(actions[key]){e.preventDefault();update(actions[key]);}
     });
@@ -56,3 +58,4 @@
   }
   return {create,change,DEFAULT,wrap};
 });
+
