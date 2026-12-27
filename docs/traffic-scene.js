@@ -190,8 +190,19 @@
   const redraw=()=>demo?renderDemo():render();
   sceneStyle?.addEventListener('change',()=>{applySceneStyle(sceneStyle.value,true);redraw()});
   scene.addEventListener('realistic-unavailable',()=>{realistic=null;applySceneStyle('classic');redraw()});
-  $('scene-left').addEventListener('click',redraw);
-  $('scene-right').addEventListener('click',redraw);
+  // While paused, orbit input and texture loading still repaint the current frame.
+  let redrawPending=false;
+  function requestRedraw(){
+    if(redrawPending)return;redrawPending=true;
+    requestAnimationFrame(()=>{redrawPending=false;redraw();});
+  }
+  const camera=window.AccidentCamera?.create(scene,$('scene-world'),{left:$('scene-left'),right:$('scene-right'),reset:$('scene-camera-reset')},value=>{
+    realistic?.setCamera(value);
+    // Running animation uses the next frame; paused scenes redraw on demand.
+    if(paused)requestRedraw();
+  });
+  if(camera)realistic?.setCamera(camera.state);
+  scene.addEventListener('realistic-textures-ready',requestRedraw);
   new ResizeObserver(redraw).observe(scene);
   setPaused(paused);
   render();requestAnimationFrame(tick);

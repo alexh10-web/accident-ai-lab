@@ -8,14 +8,14 @@
   <title>Accident AI</title>
   <link rel="icon" href="axi.png" type="image/png">
   <link rel="manifest" href="manifest.webmanifest">
-  <link rel="stylesheet" href="style.css?v=37">
-  <link rel="stylesheet" href="lab.css?v=37">
-  <link rel="stylesheet" href="minimal-lab.css?v=37">
-  <link rel="stylesheet" href="traffic.css?v=37">
-  <link rel="stylesheet" href="spring-buttons.css?v=37">
-  <link rel="stylesheet" href="refined.css?v=37">
-  <link rel="stylesheet" href="realistic.css?v=37">
-  <link rel="stylesheet" href="mascot.css?v=37">
+  <link rel="stylesheet" href="style.css?v=38">
+  <link rel="stylesheet" href="lab.css?v=38">
+  <link rel="stylesheet" href="minimal-lab.css?v=38">
+  <link rel="stylesheet" href="traffic.css?v=38">
+  <link rel="stylesheet" href="spring-buttons.css?v=38">
+  <link rel="stylesheet" href="refined.css?v=38">
+  <link rel="stylesheet" href="realistic.css?v=38">
+  <link rel="stylesheet" href="mascot.css?v=38">
 </head>
 <body class="lab-page liquid" data-accent="green">
   <div class="ambient" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -49,15 +49,17 @@
             <h2>Дорожная сцена</h2>
             <div class="lab-tools"><select id="scene-style" class="scene-render-select" aria-label="Стиль 3D-сцены"><option value="realistic" selected>Realistic 3D</option><option value="classic">Soft 3D</option></select><label><input id="sound-mode" type="checkbox"> Звук</label></div>
           </div>
-          <div id="scene" class="scene" role="img" aria-label="Условная трёхмерная визуализация дорожных условий"><div id="scene-world" class="scene-world"><div class="scene-road"></div><div class="scene-crossroad"></div><div class="junction-markings"><i></i><i></i><i></i><i></i></div><div class="scene-crossing"></div><div class="junction-crossings"><i></i><i></i><i></i><i></i></div><div class="scene-bump"></div><div class="scene-cafe" role="img" aria-label="Кафе 10Б IT класс"><div class="cafe-patio"><span class="cafe-table table-a"></span><span class="cafe-table table-b"></span><span class="cafe-planter planter-a"></span><span class="cafe-planter planter-b"></span></div><div class="cafe-footprint"></div><div class="cafe-wall cafe-wall-back"></div><div class="cafe-wall cafe-wall-left"></div><div class="cafe-wall cafe-wall-right"></div><div class="cafe-wall cafe-front"><span class="cafe-sign">10Б IT класс</span><div class="cafe-storefront"><span class="cafe-window"></span><span class="cafe-door"></span><span class="cafe-window"></span></div></div><div class="cafe-roof"><span class="cafe-skylight"></span><span class="cafe-roof-vent"></span></div><div class="cafe-awning"></div><div class="cafe-step"></div><div class="cafe-path"></div></div><div class="scene-tree tree-a"></div><div class="scene-tree tree-b"></div><div class="scene-signal"><div class="signal-pole"></div><div class="signal-arm"></div><div class="signal-head primary"><i></i><i></i><i></i></div><div class="signal-head overhead"><i></i><i></i><i></i></div></div><div class="scene-walkways"><i class="walk-v west top"></i><i class="walk-v west bottom"></i><i class="walk-v east top"></i><i class="walk-v east bottom"></i><i class="walk-h north start"></i><i class="walk-h north end"></i><i class="walk-h south start"></i><i class="walk-h south end"></i></div><div class="scene-lamp lamp-a"><i></i><b></b></div><div class="scene-lamp lamp-b"><i></i><b></b></div><div id="traffic-layer" class="traffic-layer" aria-hidden="true"></div><div id="crash-layer" class="crash-layer" aria-hidden="true"></div></div><div class="scene-weather"></div></div>
+          <div id="scene" class="scene" role="region" tabindex="0" aria-label="Интерактивная дорожная сцена. Перетаскивание: вращение, колесо: масштаб, стрелки: поворот, Home: сброс камеры."><div id="scene-world" class="scene-world"><div class="scene-road"></div><div class="scene-crossroad"></div><div class="junction-markings"><i></i><i></i><i></i><i></i></div><div class="scene-crossing"></div><div class="junction-crossings"><i></i><i></i><i></i><i></i></div><div class="scene-bump"></div><div class="scene-cafe" role="img" aria-label="Кафе 10Б IT класс"><div class="cafe-patio"><span class="cafe-table table-a"></span><span class="cafe-table table-b"></span><span class="cafe-planter planter-a"></span><span class="cafe-planter planter-b"></span></div><div class="cafe-footprint"></div><div class="cafe-wall cafe-wall-back"></div><div class="cafe-wall cafe-wall-left"></div><div class="cafe-wall cafe-wall-right"></div><div class="cafe-wall cafe-front"><span class="cafe-sign">10Б IT класс</span><div class="cafe-storefront"><span class="cafe-window"></span><span class="cafe-door"></span><span class="cafe-window"></span></div></div><div class="cafe-roof"><span class="cafe-skylight"></span><span class="cafe-roof-vent"></span></div><div class="cafe-awning"></div><div class="cafe-step"></div><div class="cafe-path"></div></div><div class="scene-tree tree-a"></div><div class="scene-tree tree-b"></div><div class="scene-signal"><div class="signal-pole"></div><div class="signal-arm"></div><div class="signal-head primary"><i></i><i></i><i></i></div><div class="signal-head overhead"><i></i><i></i><i></i></div></div><div class="scene-walkways"><i class="walk-v west top"></i><i class="walk-v west bottom"></i><i class="walk-v east top"></i><i class="walk-v east bottom"></i><i class="walk-h north start"></i><i class="walk-h north end"></i><i class="walk-h south start"></i><i class="walk-h south end"></i></div><div class="scene-lamp lamp-a"><i></i><b></b></div><div class="scene-lamp lamp-b"><i></i><b></b></div><div id="traffic-layer" class="traffic-layer" aria-hidden="true"></div><div id="crash-layer" class="crash-layer" aria-hidden="true"></div></div><div class="scene-weather"></div></div>
           <div class="scene-controls">
             <div class="scene-meta"><span id="scene-label"></span><span id="traffic-label"></span></div>
             <div class="rotation-controls" role="group" aria-label="Поворот сцены">
               <button id="traffic-pause" type="button" aria-pressed="false" aria-label="Приостановить движение" title="Приостановить движение">II</button>
               <button id="scene-left" type="button" aria-label="Повернуть влево" title="Повернуть влево">↶</button>
               <button id="scene-right" type="button" aria-label="Повернуть вправо" title="Повернуть вправо">↷</button>
+              <button id="scene-camera-reset" type="button" aria-label="Сбросить камеру" title="Сбросить камеру (Home)">⌂</button>
             </div>
           </div>
+          <p class="scene-note scene-orbit-hint">Перетащите сцену для поворота · колёсико или щипок для приближения.</p>
           <p class="scene-note">Упрощённая физика: контакты, импульс и деформация кузова. Оценка XGBoost задаёт демонстрационный сценарий, а не реальные скорости или повреждения.</p>
         </section>
         <section class="card result" aria-live="polite">
@@ -116,16 +118,17 @@
     </footer>
     <dialog id="appearance-dialog" aria-labelledby="appearance-title"><h2 id="appearance-title">Оформление</h2><div class="appearance-options"><button type="button" data-appearance="classic" aria-pressed="false">Classic</button><button type="button" data-appearance="liquid" aria-pressed="true">Liquid Glass</button><button type="button" data-appearance="minimal" aria-pressed="false">Minimal</button><button type="button" data-appearance="aurora" aria-pressed="false">Aurora</button><button type="button" data-appearance="mono" aria-pressed="false">Monochrome</button></div><h3>Акцентный цвет</h3><div class="accent-options" role="group" aria-label="Акцентный цвет"><button type="button" data-accent="green" style="background-color:#087d59" aria-label="Зелёный" aria-pressed="true"></button><button type="button" data-accent="blue" style="background-color:#1261c4" aria-label="Синий" aria-pressed="false"></button><button type="button" data-accent="purple" style="background-color:#7541b9" aria-label="Фиолетовый" aria-pressed="false"></button><button type="button" data-accent="pink" style="background-color:#b83276" aria-label="Розовый" aria-pressed="false"></button><button type="button" data-accent="orange" style="background-color:#a94e12" aria-label="Оранжевый" aria-pressed="false"></button><button type="button" data-accent="teal" style="background-color:#087a83" aria-label="Бирюзовый" aria-pressed="false"></button><button type="button" data-accent="graphite" style="background-color:#46515f" aria-label="Графитовый" aria-pressed="false"></button></div><h3>Своя тема</h3><div class="custom-controls"><label>Собственная тема<input id="custom-enabled" type="checkbox"></label><label>Акцент<input id="custom-color" type="color" value="#1261c4"></label><label>Фон<input id="custom-bg" type="color" value="#dcebf7"></label><label>Скругление<input id="custom-radius" type="range" min="0" max="40" value="28"></label></div><form method="dialog"><button type="submit">Готово</button></form></dialog>
   </main>
-  <script src="model.js?v=37"></script>
-  <script src="renderer.js?v=37"></script>
-  <script src="lab.js?v=37"></script>
-  <script src="weather.js?v=37"></script>
-  <script src="traffic.js?v=37"></script>
-  <script src="crash.js?v=37"></script>
-  <script src="realistic-scene.js?v=37"></script>
-  <script src="traffic-scene.js?v=37"></script>
-  <script src="spring-buttons.js?v=37"></script>
-  <script src="mascot.js?v=37"></script>
+  <script src="model.js?v=38"></script>
+  <script src="renderer.js?v=38"></script>
+  <script src="lab.js?v=38"></script>
+  <script src="weather.js?v=38"></script>
+  <script src="traffic.js?v=38"></script>
+  <script src="crash.js?v=38"></script>
+  <script src="realistic-scene.js?v=38"></script>
+  <script src="camera.js?v=38"></script>
+  <script src="traffic-scene.js?v=38"></script>
+  <script src="spring-buttons.js?v=38"></script>
+  <script src="mascot.js?v=38"></script>
 </body>
 </html>
 

@@ -89,7 +89,7 @@ body.lab-page.minimal.dark[data-accent]{--green:var(--accent-light)}
 .lab-page.minimal .scene{height:clamp(290px,43vh,420px);border:1px solid var(--line);border-radius:10px;background:radial-gradient(ellipse at 50% 25%,#f2f4ef,#dfe5dd 82%)}
 .lab-page.minimal .scene.night{background:radial-gradient(ellipse at 50% 25%,#34424a,#202d30 82%)}
 .lab-page.minimal.dark .scene:not(.night){background:radial-gradient(ellipse at 50% 25%,#536257,#37433b 82%)}
-.lab-page.minimal .scene-world{--model-size:.91;scale:1;transform:translate(-50%,-50%) rotateX(48deg) rotateZ(var(--angle,-18deg)) scale(var(--model-size));background:repeating-linear-gradient(45deg,#8da780 0 24px,#91aa84 24px 48px);box-shadow:0 8px 0 #738c69,0 16px 0 #64795b,0 24px 0 #53694c,10px 24px 25px #26382833}
+.lab-page.minimal .scene-world{--model-size:.91;scale:1;transform:translate(-50%,-50%) rotateX(var(--orbit-tilt,48deg)) rotateZ(var(--angle,-18deg)) scale(var(--model-size)) scale(var(--orbit-zoom,1));background:repeating-linear-gradient(45deg,#8da780 0 24px,#91aa84 24px 48px);box-shadow:0 8px 0 #738c69,0 16px 0 #64795b,0 24px 0 #53694c,10px 24px 25px #26382833}
 .lab-page.minimal .night .scene-world{background:#536b52}
 .lab-page.minimal .scene-tree{background:radial-gradient(circle at 30% 25%,#a7c496,#57764d 75%)}
 .lab-page.minimal .scene-road,.lab-page.minimal .scene-crossroad{background:#4b5051}
@@ -194,7 +194,7 @@ body.lab-page.liquid.dark{
 .lab-page.liquid .scene{height:clamp(290px,43vh,420px);border:1px solid var(--glass-edge);border-radius:15px;background:radial-gradient(ellipse at 50% 20%,#f0f7f8,#c5dcd7 82%);box-shadow:inset 0 1px 6px #527b6b16}
 .lab-page.liquid .scene.night{background:radial-gradient(ellipse at 50% 25%,#354d62,#1c3439 82%)}
 .lab-page.liquid.dark .scene:not(.night){background:radial-gradient(ellipse at 50% 25%,#526d72,#344a46 82%)}
-.lab-page.liquid .scene-world{--model-size:.91;scale:1;transform:translate(-50%,-50%) rotateX(48deg) rotateZ(var(--angle,-18deg)) scale(var(--model-size))}
+.lab-page.liquid .scene-world{--model-size:.91;scale:1;transform:translate(-50%,-50%) rotateX(var(--orbit-tilt,48deg)) rotateZ(var(--angle,-18deg)) scale(var(--model-size)) scale(var(--orbit-zoom,1))}
 .lab-page.liquid .result{background:var(--card)}
 .lab-page.liquid .dial{width:96px;height:96px;background:conic-gradient(var(--risk) var(--pct),#63877926 0)}
 .lab-page.liquid .dial::before{inset:7px;background:color-mix(in srgb,var(--card) 90%,#edf6f1)}
@@ -211,3 +211,4 @@ body.lab-page.liquid.dark{
 @media(max-width:400px){.lab-page.liquid .scene-world{--model-size:.65}.lab-page.liquid .dial{width:88px;height:88px}.lab-page.liquid .logo{width:34px;height:34px}.lab-page.liquid .lab-header{gap:7px}}
 @media(prefers-reduced-transparency:reduce){body.lab-page.liquid{--card:#f5faf7;--glass-edge:#d6e0d9;background:#eaf3f1}body.lab-page.liquid.dark{--card:#243630;--glass-edge:#45564e;background:#172b25}.lab-page.liquid .card,.lab-page.liquid .lab-header{-webkit-backdrop-filter:none;backdrop-filter:none}}
 @media(prefers-reduced-motion:reduce){.lab-page.liquid button{transition:none!important}}
+

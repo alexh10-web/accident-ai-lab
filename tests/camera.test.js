@@ -1,0 +1,17 @@
+const assert=require('node:assert/strict'),cam=require('../docs/camera');
+let s={...cam.DEFAULT};for(let i=0;i<24;i++)s=cam.change(s,{yaw:15});assert.equal(s.yaw,0);
+assert.equal(cam.change(s,{tilt:500,zoom:100}).tilt,29);
+assert.equal(cam.change(s,{tilt:-500,zoom:.001}).zoom,.76);
+const eventTarget=()=>({handlers:{},style:{setProperty(){}},classList:{add(){},remove(){}},addEventListener(k,f){this.handlers[k]=f},focus(){},setPointerCapture(){},clientHeight:450});
+const scene=eventTarget(),world=eventTarget(),left=eventTarget(),right=eventTarget(),reset=eventTarget();
+let changes=0;const controls=cam.create(scene,world,{left,right,reset},()=>changes++);
+const emit=(k,o)=>scene.handlers[k]({preventDefault(){},pointerType:'touch',...o});
+emit('pointerdown',{pointerId:1,clientX:0,clientY:0});
+emit('pointermove',{pointerId:1,clientX:100,clientY:20});assert.equal(controls.state.yaw,46);assert(controls.state.tilt>0);
+emit('pointerdown',{pointerId:2,clientX:200,clientY:20});
+emit('pointermove',{pointerId:2,clientX:250,clientY:20});assert(controls.state.zoom>1.4);
+emit('pointerup',{pointerId:1});emit('pointerup',{pointerId:2});
+emit('wheel',{deltaY:-150,deltaMode:0});assert(controls.state.zoom>1.5);
+left.handlers.click();assert.equal(controls.state.yaw,31);reset.handlers.click();assert.deepEqual(controls.state,cam.DEFAULT);
+emit('keydown',{key:'ArrowRight'});assert.equal(controls.state.yaw,10);
+assert(changes>=6);console.log('PASS 360° yaw, tilt/zoom clamps, drag, pinch, wheel, buttons and reset.');

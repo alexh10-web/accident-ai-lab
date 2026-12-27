@@ -20,3 +20,18 @@
 }
 
 .scene.realistic-view.night .realistic-focus{background:radial-gradient(ellipse at center,transparent 58%,rgba(17,32,31,.09))}
+
+
+/* Pointer capture keeps orbit control continuous outside the scene bounds. */
+.lab-page .scene{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.lab-page .scene.orbit-dragging{cursor:grabbing}
+.lab-page .scene:focus-visible{outline:2px solid var(--green);outline-offset:3px}
+.lab-page .scene .scene-world{transition:none}
+.lab-page .scene-orbit-hint{margin-bottom:3px}
+@media(max-width:480px){.lab-page .rotation-controls button{min-width:30px;padding:7px}.lab-page .scene-orbit-hint{font-size:10px}}
+
+/* The fallback also uses the original high-resolution maps without WebGL. */
+.lab-page .scene:not(.realistic-view):not(.snow) .scene-world{background-image:url('./textures/grass-2k.webp?v=38');background-size:190px 190px;background-blend-mode:soft-light}
+.lab-page .scene:not(.realistic-view) .scene-road,.lab-page .scene:not(.realistic-view) .scene-crossroad{background-image:url('./textures/asphalt-2k.webp?v=38');background-size:160px 160px;background-blend-mode:soft-light}
+.lab-page .scene:not(.realistic-view) .scene-cafe-wall{background-image:url('./textures/facade-2k.webp?v=38');background-size:96px 96px;background-blend-mode:soft-light}
+.lab-page .scene:not(.realistic-view) .scene-cafe-roof{background-image:url('./textures/concrete-2k.webp?v=38');background-size:130px 130px;background-blend-mode:soft-light}

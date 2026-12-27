@@ -12,7 +12,7 @@
   const color=h=>[parseInt(h.slice(1,3),16)/255,parseInt(h.slice(3,5),16)/255,parseInt(h.slice(5,7),16)/255];
   const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
   const C={black:color('#202529'),rubber:color('#171b1d'),metal:color('#a9b0b4'),chrome:color('#d0d5d7'),glass:color('#293e4a'),head:color('#e9f4f4'),tail:color('#b12c2b'),asphalt:color('#51585c'),grass:color('#81a963'),concrete:color('#babbb2'),curb:color('#d1d1c9'),white:color('#eff1e9'),roof:color('#4b5155')};
-  const M={matte:0,road:1,grass:2,paint:3,glass:4,emissive:5,metal:6};
+  const M={matte:0,road:1,grass:2,paint:3,glass:4,emissive:5,metal:6,concrete:7,wall:8};
   const sub=(a,b)=>a.map((v,i)=>v-b[i]);const dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
   const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
   const norm=a=>{const d=Math.hypot(...a)||1;return a.map(v=>v/d)};
@@ -327,13 +327,13 @@
       const x=d=>side*d;
       // The rectangular garden fits the gap left by the disabled crossroad.
       g.flat(x(218),0,264,154,.075,lawn,M.grass);
-      g.flat(x(218),0,264,17,.14,path);
-      for(const z of [-71,71])g.flat(x(218),z,262,8,.14,path);
-      for(const d of [93,343])g.flat(x(d),0,8,145,.145,path);
+      g.flat(x(218),0,264,17,.14,path,M.concrete);
+      for(const z of [-71,71])g.flat(x(218),z,262,8,.14,path,M.concrete);
+      for(const d of [93,343])g.flat(x(d),0,8,145,.145,path,M.concrete);
       for(const d of [140,215,290]){
-        g.flat(x(d),0,10,140,.15,path);
-        g.disc(x(d),.18,0,26,26,path,M.matte,36);
-        g.disc(x(d),.205,0,21,21,color('#d6c6a9'),M.matte,36);
+        g.flat(x(d),0,10,140,.15,path,M.concrete);
+        g.disc(x(d),.18,0,26,26,path,M.concrete,36);
+        g.disc(x(d),.205,0,21,21,color('#d6c6a9'),M.concrete,36);
       }
       // Decorative circular fountain with a shallow blue basin and an original carved centre column.
       const fx=x(215);
@@ -418,19 +418,19 @@
     if(c.has_amenity){
       const paving=color('#666e72');
       for(const sx of [-1,1])for(const sz of [-1,1]){
-        g.flat(sx*244,sz*244,318,318,.032,paving,M.matte);
+        g.flat(sx*244,sz*244,318,318,.032,paving,M.concrete);
         // Footpaths and narrow pedestrian alleys behind the rows of shops.
-        g.flat(sx*189,sz*245,7,310,.047,color('#92999a'));
-        g.flat(sx*245,sz*189,310,7,.047,color('#92999a'));
+        g.flat(sx*189,sz*245,7,310,.047,color('#92999a'),M.concrete);
+        g.flat(sx*245,sz*189,310,7,.047,color('#92999a'),M.concrete);
       }
     }
     g.flat(0,0,132,ROAD_SPAN,.10,road,M.road);
     if(c.has_junction){g.flat(-WORLD_EDGE/2-33,0,WORLD_EDGE-66,132,.12,road,M.road);g.flat(WORLD_EDGE/2+33,0,WORLD_EDGE-66,132,.12,road,M.road);}
-    const sidewalk=(x,z,w,l)=>{g.box(x,1.05,z,w,1.9,l,C.concrete,M.matte);for(let t=-l/2+12;t<l/2;t+=18)g.flat(x,z+t,w,.26,2.04,color('#888e88'));for(let t=-w/2+10;t<w/2;t+=18)g.flat(x+t,z,.26,l,2.05,color('#888e88'));};
+    const sidewalk=(x,z,w,l)=>{g.box(x,1.05,z,w,1.9,l,C.concrete,M.concrete);for(let t=-l/2+12;t<l/2;t+=18)g.flat(x,z+t,w,.26,2.04,color('#888e88'));for(let t=-w/2+10;t<w/2;t+=18)g.flat(x+t,z,.26,l,2.05,color('#888e88'));};
     for(const s of [-1,1]){
       if(c.has_junction)for(const t of [-1,1]){sidewalk(s*75,t*(WORLD_EDGE+76)/2,17,WORLD_EDGE-76);sidewalk(t*(WORLD_EDGE+76)/2,s*75,WORLD_EDGE-76,17)}
       else sidewalk(s*75,0,17,ROAD_SPAN);
-      const curb=(x,z,w,l)=>g.box(x,.80,z,w,1.4,l,C.curb,M.matte);
+      const curb=(x,z,w,l)=>g.box(x,.80,z,w,1.4,l,C.curb,M.concrete);
       if(c.has_junction)for(const t of [-1,1]){curb(s*67,t*(WORLD_EDGE+74)/2,3,WORLD_EDGE-74);curb(t*(WORLD_EDGE+74)/2,s*67,WORLD_EDGE-74,3)}
       else curb(s*67,0,3,ROAD_SPAN);
     }
@@ -502,8 +502,8 @@
   function cityParts(b){
     const base=new Mesh(),walls=new Mesh(),roof=new Mesh(),signs=new Mesh(),nightWindows=new Mesh(),frame=new Mesh(),decks=new Mesh();
     const W=b.w,L=b.l,H=b.h,f=L/2,wall=color(b.wall),dark=color('#454f55'),trim=color('#64787d'),glass=color('#415a6c'),glow=color(b.neon);
-    base.box(0,.64,0,W+9,1.28,L+11,color('#a9a69c'));base.box(0,1.5,0,W+3,1.8,L+3,color('#787f80'));
-    walls.box(0,H/2,0,W,H,L,wall,M.matte);
+    base.box(0,.64,0,W+9,1.28,L+11,color('#a9a69c'),M.concrete);base.box(0,1.5,0,W+3,1.8,L+3,color('#787f80'),M.concrete);
+    walls.box(0,H/2,0,W,H,L,wall,M.wall);
     for(let y=9;y<H-9;y+=13){
       for(let dx=-W/2+9;dx<W/2-5;dx+=14){
         walls.box(dx,y,f+.55,10,9,1.1,glass,M.glass);walls.box(dx,y-5.3,f+1.25,11,.8,1.2,trim,M.metal);
@@ -514,7 +514,7 @@
       walls.box(0,y+6.6,f+.85,W,1.1,1.5,trim,M.metal);
     }
     walls.box(0,11,f+1.0,12,22,1.6,glass,M.glass);walls.box(0,11,f+2,1.1,21,.5,C.chrome,M.metal);
-    roof.box(0,H+1.65,0,W+5,3.3,L+5,dark);
+    roof.box(0,H+1.65,0,W+5,3.3,L+5,dark,M.concrete);
     roof.box(-W*.18,H+4.8,-L*.18,19,3.1,12,color('#727d80'),M.metal);
     roof.box(-W*.18,H+6.5,-L*.18,15,.8,9,glass,M.glass);
     const sy=b.h-6;
@@ -644,6 +644,7 @@ precision mediump float;
 #endif
 varying vec3 vWorld,vNormal,vColor;varying float vMat;
     uniform vec3 uEye;uniform float uNight,uWet,uAlpha,uJunction,uNeon;
+    uniform sampler2D uAsphalt,uGrass,uConcrete,uFacade;
     float noise(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
     vec3 streetLight(vec3 position,vec3 n,vec3 view,vec3 base){
       vec3 delta=position-vWorld;float d=length(delta);vec3 L=delta/max(d,.01);
@@ -705,9 +706,19 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       return sum;
     }
     void main(){vec3 n=normalize(vNormal);vec3 light=normalize(vec3(-.55,.86,.46));vec3 view=normalize(uEye-vWorld);
-      vec3 base=vColor;float luma=dot(base,vec3(.2126,.7152,.0722));base=clamp(mix(vec3(luma),base,1.+.14*(1.-uNight)),0.,1.);float grain=noise(floor(vWorld.xz*1.5))-0.5;
-      if(vMat>.5&&vMat<1.5){base*=1.+grain*.13+(.5-noise(floor(vWorld.xz*.19)))*.07;}
-      if(vMat>1.5&&vMat<2.5){base*=1.+grain*.11+(.5-noise(floor(vWorld.xz*.16)))*.08;}
+      vec3 base=vColor;float luma=dot(base,vec3(.2126,.7152,.0722));base=clamp(mix(vec3(luma),base,1.+.14*(1.-uNight)),0.,1.);float detail=1.;
+      vec2 plane=abs(n.y)>.62?vWorld.xz:(abs(n.x)>abs(n.z)?vWorld.zy:vWorld.xy);
+      if(vMat>.5&&vMat<1.5){
+        detail=.48+.92*texture2D(uAsphalt,vWorld.xz/105.).r;
+        detail*=.97+.06*noise(floor(vWorld.xz*.04));
+      }else if(vMat>1.5&&vMat<2.5){
+        detail=.43+.98*texture2D(uGrass,plane/84.).r;
+      }else if(vMat>6.5&&vMat<7.5){
+        detail=.52+.75*texture2D(uConcrete,plane/64.).r;
+      }else if(vMat>7.5){
+        detail=.48+.88*texture2D(uFacade,plane/56.).r;
+      }
+      base*=detail;
       float diffuse=max(0.,dot(n,light));float sky=max(0.,n.y);
       vec3 illumination=mix(vec3(.55,.58,.60)+vec3(.53,.48,.42)*diffuse,vec3(.20,.26,.35)+vec3(.20,.26,.37)*diffuse,uNight);
       vec3 shaded=base*illumination+base*.17*sky*(1.-uNight*.6);
@@ -715,7 +726,7 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       if(vMat>2.5&&vMat<3.5){float fresnel=pow(1.-max(0.,dot(n,view)),2.5);shaded+=vec3(.25,.29,.31)*(spec*.6+fresnel*.14)*(1.-uNight*.6);}
       if(vMat>3.5&&vMat<4.5){float reflectSky=pow(max(0.,n.y),.7);shaded=mix(shaded,vec3(.37,.48,.54)*(1.-uNight*.72),reflectSky*.38);shaded+=vec3(.25)*spec*.7;}
       if(vMat>4.5&&vMat<5.5)shaded=mix(shaded,base,.75+uNight*.2);
-      if(vMat>5.5)shaded+=vec3(.26,.29,.30)*spec;
+      if(vMat>5.5&&vMat<6.5)shaded+=vec3(.26,.29,.30)*spec;
       if(vMat>.5&&vMat<1.5)shaded+=vec3(.16,.21,.23)*pow(max(0.,dot(n,halfdir)),12.)*uWet*.65;
       if(uNight>.01){
         float dz=sign(vWorld.z)*max(116.,116.+200.*floor((abs(vWorld.z)-116.)/200.+.5));
@@ -816,8 +827,32 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     const program=gl.createProgram();gl.attachShader(program,makeShader(gl.VERTEX_SHADER,VS));gl.attachShader(program,makeShader(gl.FRAGMENT_SHADER,FS));gl.linkProgram(program);
     if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);const att=['aPos','aNormal','aColor','aMat'].map(k=>gl.getAttribLocation(program,k));
-    const u=Object.fromEntries(['uModel','uVP','uEye','uNight','uWet','uAlpha','uJunction','uNeon'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const u=Object.fromEntries(['uModel','uVP','uEye','uNight','uWet','uAlpha','uJunction','uNeon','uAsphalt','uGrass','uConcrete','uFacade'].map(k=>[k,gl.getUniformLocation(program,k)]));
     gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    const textureSpecs=[['uAsphalt','asphalt-2k'],['uGrass','grass-2k'],['uConcrete','concrete-2k'],['uFacade','facade-2k']];
+    const aniso=gl.getExtension('EXT_texture_filter_anisotropic')||gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    const textures=textureSpecs.map(([uniform,name],i)=>{
+      const texture=gl.createTexture(),unit=i+1;
+      gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([153,153,153]));
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.REPEAT);
+      gl.uniform1i(u[uniform],unit);
+      const image=new Image();image.decoding='async';
+      image.onload=()=>{
+        if(gl.isContextLost())return;
+        gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,texture);
+        // Power-of-two real 2048px textures allow seamless repetition and mipmaps in WebGL 1.
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,image);
+        gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+        if(aniso)gl.texParameterf(gl.TEXTURE_2D,aniso.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(8,gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+        gl.activeTexture(gl.TEXTURE0);scene.dispatchEvent(new Event('realistic-textures-ready'));
+      };
+      image.onerror=()=>console.warn('Texture unavailable:',name);
+      image.src='./textures/'+name+'.webp?v=38';return texture;
+    });
+    gl.activeTexture(gl.TEXTURE0);
     const bloom=createBloom(gl,makeShader,program,att);
     const upload=g=>{let b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(g.data),gl.STATIC_DRAW);return {buffer:b,count:g.data.length/10}};
     const drop=m=>m&&gl.deleteBuffer(m.buffer);
@@ -825,6 +860,8 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     const focus=document.createElement('div');focus.className='realistic-focus';focus.setAttribute('aria-hidden','true');
     scene.append(canvas,focus);
     let active=true,lost=false,env=null,park=null,lastEnv='',vp=identity(),lastW=0,lastH=0;
+    let camera={yaw:0,tilt:0,zoom:1};
+    function setCamera(value){camera={...camera,...value};}
     const cars=new Map(),people=new Map(),signals=new Map(),wrecks=new Map(),debris=new Map();
     const sites=CITY.map(b=>({b,mesh:Object.fromEntries(Object.entries(cityParts(b)).map(([k,g])=>[k,upload(g)]))}));
     const worker=Object.fromEntries(Object.entries(workerParts()).map(([k,g])=>[k,upload(g)]));
@@ -865,7 +902,7 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     function render(world,demo=null,state=null,now=performance.now()){
       if(!active||lost)return;
       const rect=scene.getBoundingClientRect();if(rect.width<2||rect.height<2)return;
-      const dpr=Math.min(window.devicePixelRatio||1,1.8),W=Math.round(rect.width*dpr),H=Math.round(rect.height*dpr);
+      const dpr=Math.min(Math.max(1,window.devicePixelRatio||1),2.4,1920/rect.width,1080/rect.height),W=Math.max(2,Math.round(rect.width*dpr)),H=Math.max(2,Math.round(rect.height*dpr));
       if(W!==lastW||H!==lastH){lastW=canvas.width=W;lastH=canvas.height=H}
       const c=world.conditions,key=[c.has_junction,c.has_crossing,c.has_bump,c.has_amenity,c.is_night,c.precip_mm>0,c.temp_c<=0].join(':');
       if(!!c.has_amenity!==amenity){
@@ -878,11 +915,11 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       const useBloom=!!(bloom&&c.is_night&&anim?.neon>.01&&bloom.begin(W,H));
       gl.useProgram(program);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
       if(lastEnv!==key){drop(env);drop(park);env=upload(buildEnvironment(c));park=c.has_amenity&&!c.has_junction?upload(buildPark(c)):null;lastEnv=key}
-      const angle=parseFloat(document.getElementById('scene-world')?.style.getPropertyValue('--angle')||'-18')||0,baseAz=(14+angle+18)*RAD;
       const focus=demo&&state?smooth(state.t/.58):0;
       const center=demo?.scenario?.camera||[210,210];
-      const az=baseAz+( ((demo?.scenario?.az||0)*RAD)-baseAz)*focus,el=(53-11*focus)*RAD;
-      const fov=36*RAD,wide=Math.max(465,500/(W/H)),close=Math.max(225,275/(W/H)),span=wide+(close-wide)*focus,distance=(span*.5)/Math.tan(fov/2);
+      // Automatic crash zoom and manual orbit are independent, including during replay.
+      const az=(14+((demo?.scenario?.az??14)-14)*focus+camera.yaw)*RAD,el=clamp(53-11*focus+camera.tilt,28,82)*RAD;
+      const fov=36*RAD,wide=Math.max(465,500/(W/H)),close=Math.max(225,275/(W/H)),span=(wide+(close-wide)*focus)/camera.zoom,distance=(span*.5)/Math.tan(fov/2);
       const target=[(center[0]-210)*focus,9+4*focus,(center[1]-210)*focus];
       const eye=[target[0]+Math.sin(az)*distance*Math.cos(el),target[1]+distance*Math.sin(el),target[2]+Math.cos(az)*distance*Math.cos(el)];
       vp=multiply(perspective(fov,W/H,Math.max(35,distance*.25),distance+1800),lookAt(eye,target));
@@ -934,8 +971,8 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
     function setActive(value){active=!!value&&!lost;scene.classList.toggle('realistic-view',active);canvas.hidden=!active;focus.hidden=!active;return active}
     canvas.addEventListener('webglcontextlost',event=>{event.preventDefault();lost=true;setActive(false);scene.dispatchEvent(new CustomEvent('realistic-unavailable'))});
     setActive(true);
-    return {render,setActive,get active(){return active},get building(){return active&&buildStarted!==null}};
+    return {render,setCamera,setActive,get active(){return active},get building(){return active&&buildStarted!==null}};
   }
-  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,buildPark,damagedVehicle,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
+  return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,buildPark,damagedVehicle,BLOOM_VS,BLOOM_FS,PROFILES,Mesh,VS,FS};
 });
 
