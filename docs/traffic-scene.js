@@ -128,7 +128,8 @@
       }
       for(let i=state.particles.length;i<demo.particleNodes.length;i++)demo.particleNodes[i].style.opacity='0';
     }
-    const label='ДТП '+(scenario.id+1)+'/6 · '+scenario.name+' · '+(scenario.intensity<.4?'Лёгкие повреждения':scenario.intensity<.72?'Умеренные повреждения':'Сильные повреждения')+' · '+(staticMode?'Кадр': 'Замедление ×1,5');
+    const damage=Math.max(0,...state.poses.map(p=>p.damage||0));
+    const label='ДТП '+(scenario.id+1)+'/6 · '+scenario.name+' · '+(state.after<0?'До столкновения':damage<.22?'Лёгкие повреждения':damage<.55?'Умеренные повреждения':'Сильные повреждения')+' · '+(staticMode?'Кадр': 'Замедление ×1,5');
     if(status.textContent!==label)status.textContent=label;
     realistic?.render(world,demo,state);
   }
@@ -146,7 +147,7 @@
     const selected=crashes.selectScenario(input,score,nextScenario++);
     const scenario=crashes.createScenario(world.cars,input,Math.random,selected,score);
     return new Promise(resolve=>{
-      demo={scenario,elapsed:0,staticMode:reduced.matches,wasPaused:paused,resolve,particleNodes:[],actors:scenario.actors.map(car=>createVehicle(car,crashLayer)),effects:scenario.actors.map(()=>makeEffect())};
+      demo={scenario,meshId:nextScenario,elapsed:0,staticMode:reduced.matches,wasPaused:paused,resolve,particleNodes:[],actors:scenario.actors.map(car=>createVehicle(car,crashLayer)),effects:scenario.actors.map(()=>makeEffect())};
       scene.classList.add('traffic-demo');scene.classList.toggle('crash-static',demo.staticMode);
       for(const el of demo.actors)el.classList.add('crash-actor');
       if(!demo.staticMode&&paused)setPaused(false);
@@ -194,3 +195,4 @@
   setPaused(paused);
   render();requestAnimationFrame(tick);
 })();
+

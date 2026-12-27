@@ -27,7 +27,7 @@
   function lookAt(eye,target){const z=norm(sub(eye,target)),x=norm(cross([0,1,0],z)),y=cross(z,x);return [x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,eye),-dot(y,eye),-dot(z,eye),1]}
   function transform(m,p){return [0,1,2,3].map(r=>m[r]*p[0]+m[4+r]*p[1]+m[8+r]*p[2]+m[12+r]*(p[3]??1))}
   class Mesh{
-    constructor(){this.data=[]}
+    constructor(){this.data=[];this.wheels=[];this.parts=[]}
     vertex(p,n,c,m){this.data.push(...p,...n,...c,m)}
     tri(a,b,c,co,m=M.matte,ns){const n=norm(cross(sub(b,a),sub(c,a)));this.vertex(a,ns?.[0]||n,co,m);this.vertex(b,ns?.[1]||n,co,m);this.vertex(c,ns?.[2]||n,co,m)}
     quad(a,b,c,d,co,m=M.matte){this.tri(a,b,c,co,m);this.tri(a,c,d,co,m)}
@@ -88,18 +88,47 @@
     fire:{reference:'MAN TGM',width:.35,height:.47,truck:true,service:true},
     utility:{reference:'Ford Transit',width:.39,height:.42,truck:true,service:true}
   };
+  // The tyre and rim have their own geometry range, separate from bodywork.
   function wheel(g,x,z,r,w){
+    const first=g.data.length;
     g.cylinder(x,r,z,r,w,C.rubber,M.matte,'x',22);
     const out=x+Math.sign(x)*(w*.52);g.cylinder(out,r,z,r*.69,.75,C.chrome,M.metal,'x',18);
     g.cylinder(out+Math.sign(x)*.44,r,z,r*.46,.9,C.black,M.matte,'x',18);
     for(let i=0;i<5;i++){const a=i*Math.PI*2/5;g.ellipsoid(out+Math.sign(x)*.9,r+Math.cos(a)*r*.45,z+Math.sin(a)*r*.45,.45,r*.16,r*.16,C.metal,M.metal,6,4)}
     g.cylinder(out+Math.sign(x)*.9,r,z,r*.15,.7,C.chrome,M.metal,'x',10);
+    g.wheels.push({x,y:r,z,r,w,first,end:g.data.length});
   }
+  // Swept shell with actual open wheel wells, not a dark decal over a solid body.
+  // The added stations approximate the circular cutout with a conservative clearance.
+  function archLoft(g,stations,axles,r,paint,base){
+    const R=r+.48,points=stations.map(s=>s.z);
+    const yAt=z=>Math.max(base,...axles.map(a=>Math.abs(a-z)<R?r+Math.sqrt(R*R-(a-z)**2):base));
+    for(const a of axles){
+      for(let j=0;j<=32;j++){
+        const z=a+R*Math.cos(Math.PI*j/32);
+        if(z>stations[0].z&&z<stations.at(-1).z)points.push(z);
+      }
+      // Smooth the narrow transition from rocker to fender opening.
+      for(const d of [-R-.22,R+.22])if(a+d>stations[0].z&&a+d<stations.at(-1).z)points.push(a+d);
+    }
+    const sorted=[...new Set(points)].sort((a,b)=>a-b);
+    const sections=sorted.map(z=>{
+      const i=Math.max(0,Math.min(stations.length-2,stations.findIndex(s=>s.z>=z)-1));
+      const a=stations[i],b=stations[i+1],u=clamp((z-a.z)/(b.z-a.z));
+      const w=a.w+(b.w-a.w)*u,h=a.h+(b.h-a.h)*u,bot=yAt(z);
+      return {z,w,h:Math.max(h,bot+.65),b:bot};
+    });
+    g.loft(sections,paint,M.paint);
+  }
+  function carAxles(l,truck=false,bus=false){return truck?[-l*.34,l*.23,l*.36]:[-l*(bus?.30:.31),l*.31]}
+  const tyreWidth=w=>Math.max(3.0,w*.17);
+  const wheelX=(W,t)=>W-t/2+.18;
   function passenger(car,p,paint){
     const g=new Mesh(),l=car.length*.98,w=Math.min(car.width*.96,l*p.width),h=l*p.height,W=w/2;
-    const r=Math.min(w*.235,h*.29),bottom=r*.72,bodyTop=h*p.deck;
+    const r=Math.min(w*.235,h*.27),bottom=r*.70,bodyTop=Math.max(h*p.deck,r*2+1.25),axles=carAxles(l),tire=tyreWidth(w);
     const stations=[[-.50,.77,.78],[-.47,.96,.93],[-.40,1,.99],[-.29,1,1],[-.05,1,1.02],[.18,1,1],[.37,.99,.96],[.46,.92,.89],[.50,.73,.77]];
-    g.loft(stations.map(([z,k,hf])=>({z:z*l,w:W*k,h:bodyTop*hf,b:bottom})),paint,M.paint);
+    archLoft(g,stations.map(([z,k,hf])=>({z:z*l,w:W*k,h:bodyTop*hf})),axles,r,paint,bottom);
+    g.box(0,r*.78,0,Math.max(2,w-2*tire-1.6),r*.8,l*.86,C.black,M.matte);
     const [f,fr,rr,re]=p.roof,roofW=W*p.roofWidth;
     const cabin=[{z:f*l,w:W*.83,h:bodyTop*.99,b:bodyTop*.91},{z:fr*l,w:roofW,h:h*.98,b:bodyTop*.92},{z:(fr*.6+rr*.4)*l,w:roofW*.99,h:h,b:bodyTop*.92},{z:rr*l,w:roofW*.98,h:h*.97,b:bodyTop*.92},{z:re*l,w:W*.83,h:bodyTop*.98,b:bodyTop*.92}];
     g.loft(cabin,C.glass,M.glass);
@@ -112,8 +141,7 @@
       g.ellipsoid(s*W*1.12,bodyTop*1.10,(f+.06)*l,w*.12,.85,1.55,paint,M.paint,10,5);
       g.box(s*W*.54,bodyTop*.83,-l*.487,w*.34,1.35,1.2,C.head,M.emissive);
       g.box(s*W*.58,bodyTop*.80,l*.487,w*.28,1.15,1.12,car.braking?color('#ff473b'):C.tail,M.emissive);
-      wheel(g,s*(W*.89),-l*.31,r,Math.max(3.2,w*.17));
-      wheel(g,s*(W*.89),l*.31,r,Math.max(3.2,w*.17));
+      for(const z of axles)wheel(g,s*wheelX(W,tire),z,r,tire);
     }
     g.box(0,bodyTop*.48,-l*.501,w*.58,1.65,.65,C.black,M.matte);
     for(let i=0;i<3;i++)g.box(0,bodyTop*.34+i*.52,-l*.509,w*.52,.14,.12,C.chrome,M.metal);
@@ -122,68 +150,103 @@
     return {g,h,w,l};
   }
   function commercial(car,p,paint){
-    const g=new Mesh(),l=car.length*.98,w=Math.min(car.width*.97,l*p.width),h=l*p.height,W=w/2,r=Math.min(w*.21,h*.21);
+    const g=new Mesh(),l=car.length*.98,w=Math.min(car.width*.97,l*p.width),h=l*p.height,W=w/2,r=Math.min(w*.21,h*.21),axles=carAxles(l,p.truck,true),tire=tyreWidth(w);
     if(p.truck){
       const cabZ=-l*.32,cabL=l*.36,cargoZ=l*.13,cargoL=l*.57;
-      g.box(0,r*1.1,0,w*.90,r*.8,l*.91,C.black,M.matte);
-      g.loft([{z:-l*.50,w:W*.82,h:h*.73,b:r*.6},{z:-l*.46,w:W*.98,h:h*.99,b:r*.6},{z:-l*.22,w:W,h:h,b:r*.6},{z:-l*.13,w:W*.93,h:h*.88,b:r*.6}],paint,M.paint);
+      g.box(0,r*1.1,0,Math.max(2,w-2*tire-1.6),r*.8,l*.91,C.black,M.matte);
+      archLoft(g,[{z:-l*.50,w:W*.82,h:h*.73},{z:-l*.46,w:W*.98,h:h*.99},{z:-l*.22,w:W,h:h},{z:-l*.13,w:W*.93,h:h*.88}],axles,r,paint,r*.6);
       g.box(0,h*.72,-l*.496,w*.78,h*.29,.8,C.glass,M.glass);
       for(const s of [-1,1])g.box(s*W*.987,h*.72,cabZ,.6,h*.25,cabL*.64,C.glass,M.glass);
-      g.box(0,h*.55,cargoZ,w*.96,h*.82,cargoL,car.type==='fire'?color('#a62f32'):car.type==='utility'?paint:color('#b9bfc2'),M.paint);
+      const floor=r*2+.68,top=h*.96;
+      g.box(0,(floor+top)/2,cargoZ,w*.96,top-floor,cargoL,car.type==='fire'?color('#a62f32'):car.type==='utility'?paint:color('#b9bfc2'),M.paint);
       g.box(0,h*.44,-l*.505,w*.68,h*.23,1,C.black,M.matte);
       for(let i=0;i<5;i++)g.box(0,h*.38+i*h*.028,-l*.515,w*.65,.36,.25,C.chrome,M.metal);
-      for(const s of [-1,1])for(const z of [-l*.34,l*.23,l*.36])wheel(g,s*(W*.87),z,r,w*.17);
+      for(const s of [-1,1])for(const z of axles)wheel(g,s*wheelX(W,tire),z,r,tire);
       if(car.type==='fire'){
         for(let i=0;i<3;i++)g.box(0,h*.985,cargoZ+(i-1)*cargoL*.28,w*.78,.9,cargoL*.25,C.metal,M.metal);
-        for(const s of [-1,1])for(let i=0;i<3;i++)g.box(s*W*.98,h*.55,cargoZ+(i-1)*cargoL*.29,.6,h*.56,cargoL*.24,C.metal,M.metal);
-        for(const s of [-1,1])g.box(s*W*.99,h*.43,cargoZ,.5,.75,cargoL*.96,color('#f0d384'));
+        for(const s of [-1,1])for(let i=0;i<3;i++)g.box(s*W*.98,(floor+top)/2,cargoZ+(i-1)*cargoL*.29,.6,top-floor-.8,cargoL*.24,C.metal,M.metal);
+        for(const s of [-1,1])g.box(s*W*.99,floor+1,cargoZ,.5,.75,cargoL*.96,color('#f0d384'));
       }
     }else{
-      g.loft([{z:-l*.50,w:W*.83,h:h*.86,b:r*.65},{z:-l*.47,w:W*.97,h:h*.98,b:r*.65},{z:-l*.36,w:W,h:h,b:r*.65},{z:l*.38,w:W,h:h,b:r*.65},{z:l*.47,w:W*.95,h:h*.98,b:r*.65},{z:l*.50,w:W*.85,h:h*.9,b:r*.65}],paint,M.paint);
+      archLoft(g,[{z:-l*.50,w:W*.83,h:h*.86},{z:-l*.47,w:W*.97,h:h*.98},{z:-l*.36,w:W,h:h},{z:l*.38,w:W,h:h},{z:l*.47,w:W*.95,h:h*.98},{z:l*.50,w:W*.85,h:h*.9}],axles,r,paint,r*.65);
+      g.box(0,r*.8,0,Math.max(2,w-2*tire-1.6),r*.8,l*.86,C.black,M.matte);
       g.box(0,h*.67,-l*.496,w*.80,h*.44,.65,C.glass,M.glass);
       g.box(0,h*.68,l*.497,w*.72,h*.33,.65,C.glass,M.glass);
       for(const s of [-1,1])for(let i=0;i<8;i++)g.box(s*W*1.005,h*.70,-l*.37+i*l*.105,.65,h*.35,l*.088,C.glass,M.glass);
-      for(const s of [-1,1])for(const z of [-l*.30,l*.31])wheel(g,s*(W*.87),z,r,w*.17);
+      for(const s of [-1,1])for(const z of axles)wheel(g,s*wheelX(W,tire),z,r,tire);
       g.box(0,h*.97,l*.10,w*.48,h*.07,l*.29,C.white,M.metal);
     }
     for(const s of [-1,1]){g.box(s*W*.64,h*.30,-l*.505,w*.22,1.5,.9,C.head,M.emissive);g.box(s*W*.72,h*.29,l*.505,w*.17,1.7,.9,C.tail,M.emissive)}
     return {g,h,w,l};
   }
+  function panel(g,id,build){const first=g.data.length;build();g.parts.push({id,first,end:g.data.length});}
   function vehicleMesh(car){
     const p=PROFILES[car.type]||PROFILES.sedan,paint=color(car.color||'#a7b3b9'),out=p.box||p.truck?commercial(car,p,paint):passenger(car,p,paint);
     const {g,h,w,l}=out,W=w/2;
+    // Narrow, independent bumper covers and door skins, with a paint-matched seam.
+    const bottom=Math.max(...g.wheels.map(w=>w.r))*2+.62;
+    const frontY=p.truck?h*.35:Math.max(h*.31,2.4),rearY=p.truck?h*.32:Math.max(h*.29,2.4);
+    panel(g,'front-bumper',()=>g.box(0,frontY,-l*.505,w*.73,Math.min(1.05,h*.10),.55,paint,M.paint));
+    panel(g,'rear-bumper',()=>g.box(0,rearY,l*.505,w*.73,Math.min(1.05,h*.10),.55,paint,M.paint));
+    if(!p.truck&&!p.box)for(const side of [-1,1]){
+      const cy=Math.max(bottom+.14,h*.52),z=-l*.018;
+      panel(g,side<0?'left-door':'right-door',()=>g.box(side*W*.99,cy,z,.22,.85,l*.23,paint,M.paint));
+      // Subtle shut lines are above the wheel wells.
+      for(const q of [-.135,.098])g.box(side*W*.996,cy+.2,q*l,.13,.8,.18,C.black,M.matte);
+    }
     if(car.type==='police'||car.type==='ambulance'||car.type==='fire'||car.type==='utility'){
       const stripe=car.type==='police'?color('#356397'):car.type==='ambulance'?color('#c33a3a'):car.type==='fire'?color('#d5b66b'):color('#e6bc53');
-      for(const s of [-1,1])g.box(s*W*1.006,h*.47,0,.37,1.05,l*.80,stripe,M.matte);
+      for(const s of [-1,1])g.box(s*W*1.006,Math.max(h*.55,...g.wheels.map(w=>w.r*2+1.1)),0,.37,1.05,l*.80,stripe,M.matte);
       g.box(0,h+1.15,-l*.16,w*.64,1.1,2.7,C.black,M.matte);
       g.box(-w*.18,h+1.95,-l*.16,w*.26,.95,2.6,car.type==='utility'?color('#ffa32c'):color('#3379ee'),M.emissive);
       g.box(w*.18,h+1.95,-l*.16,w*.26,.95,2.6,car.type==='police'?color('#f64a3b'):car.type==='utility'?color('#ffa32c'):color('#3379ee'),M.emissive);
     }
     return out;
   }
-  // Localized crumple zones. Deform the actual 3D coachwork, retaining
-  // intact regions and exposing darkened paint/metal near the hit.
-  function damagedVehicle(car,side,level){
-    const out=vehicleMesh(car),data=out.g.data,amount=clamp(level),half=out.l/2,width=out.w/2;
+  // The collision solver supplies a persistent displacement cage (4×4×5).
+  // Trilinear binding keeps the original unbadged body and its panel details together.
+  function cageOffset(d,x,y,z){
+    const v=[clamp(x*.5+.5)*3,clamp(y)*3,clamp(z*.5+.5)*4],lo=v.map(Math.floor),hi=lo.map((a,i)=>Math.min(a+1,i===2?4:3)),f=v.map((a,i)=>a-lo[i]),out=[0,0,0];
+    for(let k=0;k<8;k++){
+      const n=[0,1,2].map(i=>k&(1<<i)?hi[i]:lo[i]),w=[0,1,2].reduce((a,i)=>a*(k&(1<<i)?f[i]:1-f[i]),1),idx=((n[2]*4+n[1])*4+n[0])*3;
+      for(let j=0;j<3;j++)out[j]+=d[idx+j]*w;
+    }
+    return out;
+  }
+  function damagedVehicle(car,state){
+    const out=vehicleMesh(car),{data,wheels}=out.g,deformation=state.deformation;
+    if(!deformation)return out;
+    const W=out.w/2,L=out.l/2,H=out.h;
     for(let i=0;i<data.length;i+=10){
-      let x=data[i],y=data[i+1],z=data[i+2],mat=data[i+9];
-      const front=clamp((-z/half-.17)/.83),rear=clamp((z/half-.17)/.83),flank=clamp((Math.abs(x)/width-.30)/.70);
-      const region=side==='front'?front:side==='rear'?rear:side==='side'?flank:Math.max(front*.75,rear*.6,clamp(y/out.h));
-      if(region<=0)continue;
-      const d=region*amount,fold=Math.sin(z*.79+x*.57+y*.31);
-      // Do not squash rubber tires into the coachwork; the detached pieces are rendered separately.
-      if(y>out.h*.20||mat===M.paint||mat===M.glass||mat===M.metal){
-        if(side==='front'||side==='rear'){z*=1-d*.33;x+=fold*d*width*.15;y+=Math.sin(x*.55)*d*2.7+Math.max(0,d-.5)*out.h*.32;}
-        else if(side==='side'){x*=1-d*.29;y+=fold*d*2.6;z+=fold*d*2.2;}
-        else{y*=1-d*.36;x+=fold*d*width*.14;z+=fold*d*2.1;}
-        data[i]=x;data[i+1]=Math.max(.15,y);data[i+2]=z;
-        if(mat===M.paint&&d>.24){
-          const shade=1-d*(.40+.25*Math.abs(fold));
-          data[i+6]=data[i+6]*shade;data[i+7]=data[i+7]*shade;data[i+8]=data[i+8]*shade;
-          if(d>.6&&fold>.25){data[i+6]=.34;data[i+7]=.37;data[i+8]=.39;data[i+9]=M.metal;}
-        }
-        if(mat===M.glass&&d>.16){const q=(Math.floor(x*1.3)+Math.floor(z*1.1)+Math.floor(y*.9))%3===0?.73:.24;
-          data[i+6]=q;data[i+7]=q*.96;data[i+8]=q*1.09;data[i+9]=M.glass;}
+      if(wheels.some(w=>i>=w.first&&i<w.end))continue; // tyres and rims never stretch with body
+      const x=data[i],y=data[i+1],z=data[i+2];
+      const delta=cageOffset(deformation,x/W,y/H,z/L).map((v,j)=>v*[W,H,L][j]);
+      // Preserve the swept tyre volume: near a wheel well only the visible upper
+      // shell may bend. Bound each motion by its distance to the tyre cylinder.
+      let k=1;
+      for(const w of wheels){
+        const axial=Math.max(0,Math.abs(x-w.x)-w.w*.5),
+          radial=Math.max(0,Math.hypot(y-w.y,z-w.z)-w.r-.30),dist=Math.hypot(axial,radial);
+        if(dist<2.1)k=Math.min(k,clamp((dist-.15)/2));
+        if(dist<Math.hypot(...delta)+.4)k=Math.min(k,Math.max(0,dist-.25)/(Math.hypot(...delta)||1));
+      }
+      data[i]=x+delta[0]*k;data[i+1]=Math.max(.12,y+delta[1]*k);data[i+2]=z+delta[2]*k;
+      const strain=Math.hypot(...delta)*k/Math.max(1,W*.45);
+      if(data[i+9]===M.paint&&strain>.06){const shade=1-clamp(strain)*.27;for(let j=6;j<9;j++)data[i+j]*=shade;}
+    }
+    // Recompute face normals on deformed coachwork (wheel normals remain radial).
+    for(let i=0;i<data.length;i+=30){
+      if(wheels.some(w=>i>=w.first&&i<w.end))continue;
+      const a=data.slice(i,i+3),b=data.slice(i+10,i+13),c=data.slice(i+20,i+23),n=norm(cross(sub(b,a),sub(c,a)));
+      const original=data.slice(i+3,i+6),sign=dot(original,n)<0?-1:1;
+      if(Math.hypot(...n)>.5)for(let q=0;q<3;q++)for(let j=0;j<3;j++)data[i+q*10+3+j]=sign*n[j];
+    }
+    const removed=new Set(state.detached||[]);
+    if(removed.size){
+      const ranges=[...wheels.map((w,i)=>({...w,id:'wheel-'+i})),...out.g.parts].filter(w=>removed.has(w.id));
+      for(const w of ranges)for(let i=w.first;i<w.end;i+=30){
+        // Keep the vertex range stable for validation, but degenerate the removed triangles.
+        for(let j=0;j<3;j++)for(let q=0;q<3;q++)data[i+q*10+j]=0;
       }
     }
     return out;
@@ -840,8 +903,9 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
       for(const {car,p} of renderCars){
         if(Math.abs(p.x-210)>1000||Math.abs(p.y-210)>1000)continue;
         const key=[car.type,car.color,car.width,car.length,+!!car.braking].join('|');
-        const damage=Math.round((p.damage||0)*5)/5;
-        const model=damage>0?getMesh(wrecks,key+'|'+p.side+'|'+damage,()=>damagedVehicle(car,p.side,damage).g):getMesh(cars,key,()=>vehicleMesh(car).g);
+        const damaged=!!p.deformation;
+        const meshKey=damaged?key+'|'+demo.meshId+'|'+car.id+'|'+p.revision:key;
+        const model=damaged?getMesh(wrecks,meshKey,()=>damagedVehicle(car,p).g):getMesh(cars,key,()=>vehicleMesh(car).g);
         draw(model,pose(p.x-210,p.z||0,p.y-210,p.angle,p.pitch||0,p.roll||0));
       }
       if(!demo)for(const p of world.pedestrianPoints()){const m=getMesh(people,[p.color,+!!p.umbrella].join('|'),()=>personMesh(p));draw(m,pose(p.x-210,1,p.y-210,p.angle))}
@@ -874,3 +938,4 @@ varying vec3 vWorld,vNormal,vColor;varying float vMat;
   }
   return {create,vehicleMesh,buildEnvironment,constructionState,workerPose,CITY,buildPark,damagedVehicle,BLOOM_VS,BLOOM_FS,PROFILES,Mesh};
 });
+
