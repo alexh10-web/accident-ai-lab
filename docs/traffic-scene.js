@@ -21,7 +21,7 @@
   function applySceneStyle(value,save=false){
     const active=!!realistic&&value==='realistic'&&realistic.setActive(true);
     if(!active)realistic?.setActive(false);
-    world.setViewMargin(active?580:0);
+    world.setViewMargin(active?(realistic.quality?.margin??580):0);
     if(sceneStyle){
       sceneStyle.value=active?'realistic':'classic';
       if(!realistic)sceneStyle.options[0].disabled=true;
@@ -73,7 +73,7 @@
     const central=world.cars.filter(c=>c.s>=-c.length/2&&c.s<=api.SIZE+c.length/2);
     if(!realistic?.active)for(const car of central)vehicle(car);
     prune(vehicles,new Set(realistic?.active?[]:central.map(c=>c.id)));
-    const persons=world.pedestrianPoints();for(const p of persons)pedestrian(p);
+    const persons=realistic?.active?[]:world.pedestrianPoints();for(const p of persons)pedestrian(p);
     prune(people,new Set(persons.map(p=>p.id)));
     scene.dataset.trafficLight=world.light();
     const weather=world.profile.speed<.72?'Замедленный поток':'Движение';
@@ -97,7 +97,7 @@
     if(!demo)return;
     const {scenario,actors,effects,staticMode}=demo;
     const state=crashes.sample(scenario,staticMode?scenario.impact+1.6:demo.elapsed);
-    for(let i=0;i<actors.length;i++){
+    if(!realistic?.active)for(let i=0;i<actors.length;i++){
       const p=state.poses[i],el=actors[i],e=effects[i];
       el.style.transform=pos(p.x,p.y,p.z)+' rotateZ('+p.angle+'deg) rotateX('+p.pitch+'deg) rotateY('+p.roll+'deg)';
       el.classList.toggle('crash-wreck',(p.damage||0)>=.55);
@@ -120,13 +120,14 @@
       });
     }
     if(!realistic?.active){
-      for(let i=0;i<state.particles.length;i++){
-        const p=state.particles[i];let el=demo.particleNodes[i];
+      const particles=mobileFallback&&state.particles.length>65?state.particles.filter((p,i)=>p.kind==='wheel'||p.kind==='panel'||i%2===0).slice(0,65):state.particles;
+      for(let i=0;i<particles.length;i++){
+        const p=particles[i];let el=demo.particleNodes[i];
         if(!el){el=document.createElement('i');el.className='crash-debris';crashLayer.append(el);demo.particleNodes[i]=el;}
         el.dataset.kind=p.kind;el.style.background=p.kind==='spark'?'#ffc763':p.kind==='glass'?'#aae0f2':p.kind==='wheel'?'#202629':p.kind==='smoke'?'#687079':p.kind==='dust'?'#a99883':p.color;
         el.style.width=p.size*2+'px';el.style.height=p.size*1.3+'px';el.style.transform=pos(p.x,p.y,p.z)+' rotateZ('+p.spin+'deg)';el.style.opacity=String(p.alpha);
       }
-      for(let i=state.particles.length;i<demo.particleNodes.length;i++)demo.particleNodes[i].style.opacity='0';
+      for(let i=particles.length;i<demo.particleNodes.length;i++)demo.particleNodes[i].style.opacity='0';
     }
     const damage=Math.max(0,...state.poses.map(p=>p.damage||0));
     const label='ДТП '+(scenario.id+1)+'/6 · '+scenario.name+' · '+(state.after<0?'До столкновения':damage<.22?'Лёгкие повреждения':damage<.55?'Умеренные повреждения':'Сильные повреждения')+' · '+(staticMode?'Кадр': 'Замедление ×1,5');
@@ -170,22 +171,29 @@
   $('reset').addEventListener('click',()=>{finishDemo();world.setConditions(conditions());world.reset();render()});
   pauseButton.addEventListener('click',()=>setPaused(!paused));
   reduced.addEventListener?.('change',()=>{if(reduced.matches){if(demo){demo.staticMode=true;demo.elapsed=0;scene.classList.add('crash-static')}setPaused(true)}});
+  const mobileFallback=matchMedia('(pointer: coarse)').matches||window.innerWidth<760;
+  let sceneVisible=true;
+  if(window.IntersectionObserver)new IntersectionObserver(es=>{
+    sceneVisible=es[0].isIntersecting;
+    if(sceneVisible)redraw();
+  },{rootMargin:'80px'}).observe(scene);
+  const frameInterval=()=>realistic?.active?(realistic.quality?.interval??16):(mobileFallback?33:16);
   function tick(t){
     requestAnimationFrame(tick);
     const dt=lastTime?(t-lastTime)/1000:0;lastTime=t;
-    if(document.hidden||scene.getClientRects().length===0)return;
+    if(document.hidden||scene.getClientRects().length===0||(!sceneVisible&&!demo))return;
     if(demo){
       if(paused&&!demo.staticMode)return;
       // Physics frames are precomputed, so low rendering FPS must not extend playback.
       demo.elapsed+=dt/(demo.staticMode?1:demo.scenario.slow);
       if(demo.elapsed>=(demo.staticMode?1.4:demo.scenario.duration)){finishDemo(true);return}
-      if(t-lastPaint>=16){renderDemo();lastPaint=t}
+      if(t-lastPaint>=frameInterval()){renderDemo();lastPaint=t}
       return;
     }
-    if(paused){if(realistic?.building&&t-lastPaint>=16){render();lastPaint=t}return;}
+    if(paused){if(realistic?.building&&t-lastPaint>=frameInterval()){render();lastPaint=t}return;}
     const pace=realistic?.active?2.1:1;
     let elapsed=Math.min(dt,.05)*pace;while(elapsed>0){const step=Math.min(elapsed,.05);world.step(step);elapsed-=step;}
-    if(t-lastPaint>=16){render();lastPaint=t}
+    if(t-lastPaint>=frameInterval()){render();lastPaint=t}
   }
   const redraw=()=>demo?renderDemo():render();
   sceneStyle?.addEventListener('change',()=>{applySceneStyle(sceneStyle.value,true);redraw()});
@@ -207,4 +215,5 @@
   setPaused(paused);
   render();requestAnimationFrame(tick);
 })();
+
 

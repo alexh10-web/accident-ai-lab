@@ -170,7 +170,7 @@
         this.spawnTimers[lane]-=dt;if(this.spawnTimers[lane]>0)continue;
         // Front may enter only once a whole largest vehicle and its gap can fit.
         const first=this.cars.filter(c=>c.lane===lane).sort((a,b)=>a.s-b.s)[0];
-        if(this.cars.length>=(this.viewMargin?64:22)||first&&first.s-first.length/2<75+this.profile.gap-this.viewMargin){this.spawnTimers[lane]=.7;continue}
+        if(this.cars.length>=(this.viewMargin>450?64:this.viewMargin?36:22)||first&&first.s-first.length/2<75+this.profile.gap-this.viewMargin){this.spawnTimers[lane]=.7;continue}
         const car=this.makeCar(lane,0);car.s=car.length/2+1-this.viewMargin;car.v=car.desired*this.profile.speed*.75;this.cars.push(car);
         this.spawnTimers[lane]=this.profile.spawnInterval*this.random(.85,1.45)*(LANES[lane].axis==='horizontal'?1.15:1);
       }
@@ -234,3 +234,4 @@
   }
   return {TrafficWorld,TYPES,LANES,trafficProfile,pointOf,crossBand,signalPhase,SIZE};
 });
+

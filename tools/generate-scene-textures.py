@@ -11,14 +11,19 @@ def noise(sigma):
     return n/(n.std()+1e-8)
 def img(name,n):
     arr=np.uint8(np.clip(n,0,1)*255)
-    Image.fromarray(arr,'L').save(Path(__file__).resolve().parents[1] / 'docs' / 'textures'/(name+'.webp'),format='WEBP',quality=68,method=4)
+    out=Path(__file__).resolve().parents[1] / 'docs' / 'textures'
+    out.mkdir(parents=True,exist_ok=True)
+    image=Image.fromarray(arr,'L')
+    image.save(out/(name+'.webp'),format='WEBP',quality=65,method=4)
+    image.resize((1024,1024),Image.Resampling.LANCZOS).save(out/(name.replace('2k','1k')+'.webp'),format='WEBP',quality=64,method=4)
 # Asphalt: aggregates ranging from fine grit to coarse patches, plus tiny dark pores.
-a=noise(1.05);b=noise(3.2);c=noise(14);d=noise(68);e=noise(170)
-asphalt=.57+.045*a+.040*b+.055*c+.075*d+.018*e-.045*np.maximum(0,-a-1.0)**2
+a=noise(.8);b=noise(2.4);c=noise(6);d=noise(25);e=noise(115)
+asphalt=.56+.065*a+.035*b+.018*c+.009*d+.004*e-.025*np.maximum(0,-a-1.25)**2
 img('asphalt-2k',asphalt)
 # Grass: fine irregular leaf clumps and interleaving darker soil/verdant patches.
-a=noise((.6,2.4));b=noise((3.5,1.2));c=noise(8);d=noise(39);e=noise(135)
-grass=.59+.055*a+.055*b+.065*c+.095*d+.045*e
+a=noise((.8,3.8));b=noise((3.8,.8));c=noise(5);d=noise(18);e=noise(90)
+# fine interwoven blades; no large mottled patches or repeating blocks
+grass=.59+.072*a+.066*b+.031*c+.025*d+.012*e-.025*np.maximum(0,-b-1.2)**2
 img('grass-2k',grass)
 # Cast concrete: subtle stone mottling and pinholes; no baked direction-dependent lighting.
 a=noise(.8);b=noise(6);c=noise(27);d=noise(100)
@@ -35,3 +40,4 @@ joints=np.clip(dist/.045,0,1)
 block=rng.uniform(-.11,.11,size=(rows,cols))
 facade=(.61+block[row,col]+noise(4)*.025+noise(24)*.027)*(.68+.32*joints)
 img('facade-2k',facade)
+
